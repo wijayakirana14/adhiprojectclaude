@@ -9,7 +9,7 @@ export function LogoMark({ size = 22, inverted = false }: { size?: number; inver
   );
 }
 
-export function Logo({ className, label = "AI Notetaker", inverted }: { className?: string; label?: string; inverted?: boolean }) {
+export function Logo({ className, label = "RecordCraft", inverted }: { className?: string; label?: string; inverted?: boolean }) {
   return (
     <span className={cx("inline-flex items-center gap-2 whitespace-nowrap", inverted ? "text-white" : "text-ink", className)}>
       <LogoMark inverted={inverted} />

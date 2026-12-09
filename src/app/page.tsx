@@ -124,7 +124,7 @@ export default async function Landing() {
             <div className="flex flex-col gap-4 lg:col-span-6 lg:col-start-7 lg:self-center" aria-hidden="true">
               <div className="rounded-[20px] border border-line bg-surface p-6 shadow-pop">
                 <div className="flex items-center justify-between text-[13px] text-subtle">
-                  <span>From AI Notetaker</span>
+                  <span>From RecordCraft</span>
                   <span>2:14 PM</span>
                 </div>
                 <div className="mt-3 text-[20px] font-medium">Your sign-in code</div>
@@ -175,7 +175,7 @@ export default async function Landing() {
           <FooterCol title="Account" className="lg:col-span-3" links={[["/login", "Sign in"], ["/admin/login", "Admin console"]]} />
         </div>
         <div className={cx(wrap, "flex flex-wrap justify-between gap-3 border-t border-line py-6 text-[13px] text-subtle")}>
-          <span>© 2026 AI Notetaker</span>
+          <span>© 2026 RecordCraft</span>
         </div>
       </footer>
     </>

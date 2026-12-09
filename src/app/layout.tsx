@@ -7,11 +7,11 @@ const onest = Onest({ subsets: ["latin"], weight: ["400", "500"], variable: "--f
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-jetbrains", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "AI Notetaker — AI notes for recorded meetings", template: "%s · AI Notetaker" },
+  title: { default: "RecordCraft — AI notes for recorded meetings", template: "%s · RecordCraft" },
   description:
     "Upload a meeting recording and get a transcript, an executive summary, a mind map and a checklist of action items, plus an email when it's ready.",
   openGraph: {
-    title: "AI Notetaker — AI notes for recorded meetings",
+    title: "RecordCraft — AI notes for recorded meetings",
     description: "A transcript, a summary, a mind map and action items from one recording.",
     type: "website",
   },

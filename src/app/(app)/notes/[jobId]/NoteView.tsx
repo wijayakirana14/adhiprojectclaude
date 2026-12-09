@@ -73,7 +73,7 @@ export function NoteView({ jobId }: { jobId: string }) {
   );
 
   useEffect(() => {
-    if (state.kind === "ready") document.title = `${state.detail.job.title} · AI Notetaker`;
+    if (state.kind === "ready") document.title = `${state.detail.job.title} · RecordCraft`;
   }, [state]);
 
   const completed = state.kind === "ready" && state.live.status === "completed";

@@ -24,7 +24,7 @@ function Brand() {
   return (
     <div className="flex items-center gap-2.5 px-2">
       <LogoMark size={26} inverted />
-      <span className="font-display text-base font-medium text-white">Notetaker</span>
+      <span className="font-display text-base font-medium text-white">RecordCraft</span>
       <span className="rounded-[5px] border border-muted px-1.5 py-0.5 text-[11px] font-medium text-night-text">Admin</span>
     </div>
   );

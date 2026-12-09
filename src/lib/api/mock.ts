@@ -120,7 +120,7 @@ function seed(): MockState {
     userEmail: null,
     adminEmail: null,
     pending: null,
-    email: { apiKeyMask: "re_...9c1d", senderName: "AI Notetaker", senderEmail: "notes@example.com", updatedAt: new Date(now).toISOString() },
+    email: { apiKeyMask: "re_...9c1d", senderName: "RecordCraft", senderEmail: "notes@example.com", updatedAt: new Date(now).toISOString() },
     ai: {
       primary: {
         role: "PRIMARY",

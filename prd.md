@@ -1,10 +1,10 @@
-# AI Notetaker - Product Requirements Document (v1)
+# RecordCraft - Product Requirements Document (v1)
 
 Status: pre-development contract. "MUST" and "MUST NOT" are binding for design and implementation.
 
 ## 1. Overview & Problem Statement
 
-AI Notetaker is a web application that turns a meeting audio recording into four outputs:
+RecordCraft is a web application that turns a meeting audio recording into four outputs:
 
 1. Transcript
 2. Executive summary
@@ -725,7 +725,7 @@ Results are kept as the BullMQ return value for 10 minutes; tasks time out after
 
 ```yaml
 x-app: &app
-  image: ai-notetaker:latest
+  image: recordcraft:latest
   environment: &app-env
     DATABASE_URL: ${DATABASE_URL}
     APP_SECRET: ${APP_SECRET}

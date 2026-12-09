@@ -1,4 +1,4 @@
-# AI Notetaker
+# RecordCraft
 
 Upload a meeting recording and get a transcript, an executive summary, an interactive mind map and a
 checkable list of action items. Sign-in is passwordless (magic link or 6-digit code), processing runs

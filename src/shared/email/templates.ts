@@ -15,13 +15,13 @@ const button = (href: string, label: string) =>
 export function loginEmail(to: string, link: string, code: string): Message {
   return {
     to,
-    subject: `Your AI Notetaker sign-in code: ${code}`,
+    subject: `Your RecordCraft sign-in code: ${code}`,
     html: layout(
-      "Sign in to AI Notetaker",
+      "Sign in to RecordCraft",
       `${button(link, "Sign in")}<p>Or enter this code:</p><p style="font-size:28px;letter-spacing:6px;font-weight:bold">${escapeHtml(code)}</p>
 <p style="color:#666;font-size:13px">The link and code expire in 10 minutes and work once. If you didn't request this, ignore this email.</p>`,
     ),
-    text: `Sign in to AI Notetaker\n\nLink: ${link}\nCode: ${code}\n\nBoth expire in 10 minutes and work once.`,
+    text: `Sign in to RecordCraft\n\nLink: ${link}\nCode: ${code}\n\nBoth expire in 10 minutes and work once.`,
   };
 }
 
@@ -49,7 +49,7 @@ export function failureEmail(to: string, filename: string, reason: string, url: 
 export function testEmail(to: string): Message {
   return {
     to,
-    subject: "AI Notetaker test email",
+    subject: "RecordCraft test email",
     html: layout("Test email", "<p>Email delivery is configured correctly.</p>"),
     text: "Email delivery is configured correctly.",
   };

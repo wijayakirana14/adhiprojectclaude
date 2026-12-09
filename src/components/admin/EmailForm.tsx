@@ -107,7 +107,7 @@ export function EmailForm({ stored, onSaved }: { stored: EmailConfigView | null;
           <Field id="rname" label="Sender name" error={errors.senderName}>
             <Input
               id="rname"
-              placeholder="AI Notetaker"
+              placeholder="RecordCraft"
               value={senderName}
               aria-invalid={!!errors.senderName || undefined}
               onChange={(e) => {

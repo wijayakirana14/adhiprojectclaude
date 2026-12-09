@@ -9,6 +9,7 @@ export class DecryptError extends Error {
   }
 }
 
+// The HKDF salt keeps its original value: changing it would make every stored API key undecryptable.
 function deriveKey(info: string): Buffer {
   return Buffer.from(hkdfSync("sha256", env.appSecret(), "ai-notetaker", info, 32));
 }

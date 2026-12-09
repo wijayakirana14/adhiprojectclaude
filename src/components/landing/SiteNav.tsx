@@ -33,7 +33,7 @@ export function SiteNav() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-canvas">
       <div className="mx-auto grid h-14 max-w-[1440px] grid-cols-[1fr_auto] items-center gap-4 px-6 sm:h-[72px] lg:grid-cols-[1fr_auto_1fr] lg:px-20">
-        <Link href="/" className="justify-self-start rounded-md no-underline" aria-label="AI Notetaker home">
+        <Link href="/" className="justify-self-start rounded-md no-underline" aria-label="RecordCraft home">
           <Logo />
         </Link>
 

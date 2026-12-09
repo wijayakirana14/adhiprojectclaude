@@ -24,7 +24,7 @@ export function AppHeader({ onMenu, menuOpen }: { onMenu?: () => void; menuOpen?
               <IconMenu size={20} />
             </button>
           )}
-          <Link href="/dashboard" className="rounded-lg no-underline" aria-label="AI Notetaker — your notes">
+          <Link href="/dashboard" className="rounded-lg no-underline" aria-label="RecordCraft — your notes">
             <Logo />
           </Link>
         </div>

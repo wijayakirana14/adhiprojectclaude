@@ -1,6 +1,6 @@
 # PRD §13. No service publishes a host port; only `web` joins the proxy network.
 x-app: &app
-  image: ai-notetaker:latest
+  image: recordcraft:latest
   environment: &app-env
     DATABASE_URL: ${DATABASE_URL}
     APP_SECRET: ${APP_SECRET}
