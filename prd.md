@@ -1,0 +1,965 @@
+# AI Notetaker - Product Requirements Document (v1)
+
+Status: pre-development contract. "MUST" and "MUST NOT" are binding for design and implementation.
+
+## 1. Overview & Problem Statement
+
+AI Notetaker is a web application that turns a meeting audio recording into four outputs:
+
+1. Transcript
+2. Executive summary
+3. Interactive mind map
+4. Action items as a checkable to-do list
+
+**Problem.** Meeting recordings are rarely replayed, so decisions and commitments get lost and manual note-taking is slow and incomplete.
+
+**Solution.** The user uploads one audio file, a background worker processes it, and the user receives structured, reviewable output plus an email when it is ready.
+
+## 2. Goals & Non-Goals
+
+### Goals
+
+- A user goes from email address to first processed note without creating a password.
+- Every accepted upload ends in `completed` or `failed`; no job stays stuck indefinitely.
+- The admin configures AI and email providers at runtime without a restart or redeploy.
+- A fresh VPS deploy works from `docker-compose.yml` plus bootstrap environment variables only.
+- Usage data is recorded accurately enough to support billing in v2.
+
+### Non-Goals (MUST NOT be built in v1)
+
+- Payment gateway, checkout, paid plans, and billing (the v1 usage log prepares the data for v2).
+- Speaker diarization.
+- Team workspaces, sharing, and permissions.
+- Realtime or in-browser recording.
+- Export to PDF or DOCX.
+- Multi-language UI.
+- Multiple admins and granular roles; there is one admin level only.
+- External object storage; v1 uses a local volume.
+- Multi-host horizontal scaling.
+
+## 3. Target Users & Roles
+
+| Role | Who | Authentication | Can do | Cannot do |
+|---|---|---|---|---|
+| End user | Anyone who records meetings | Passwordless: magic link or 6-digit OTP | Upload audio, track progress, read results, check action items, browse own history | See other users' data, access `/admin` |
+| Admin | Operator of the deployment | Email + password, fully separate from end-user auth | Configure AI and Resend, test configuration, view jobs, usage, email log, queue health | Read note content (transcript, summary, mind map, action items) |
+
+The two roles use separate tables, session cookies, and route guards, so a flaw in one auth path does not grant access through the other.
+
+## 4. User Flow
+
+### End user
+
+```
+[Landing /]
+     |
+     v
+[/login] -- Resend not configured --> [State: "Service not ready"] (form hidden)
+     |
+     | enter email -> "Send code"
+     v
+[Check your email] -- resend (after 60s) --> [Check your email]
+     |
+     +-- type 6-digit OTP ---------------------------+
+     |                                               |
+     +-- click magic link -> [/auth/verify] -> "Sign in" button
+                                                     |
+                      invalid / expired / used ------+--> [Error + "Request new code"]
+                                                     |
+                                                     v
+[/dashboard] (sidebar: note history | main: dropzone)
+     |
+     | AI not configured --> dropzone disabled + explicit message
+     | wrong type / too large --> inline error, nothing created
+     |
+     | drop file -> upload progress bar -> 202 {jobId}
+     v
+[/notes/:jobId]  status = queued      (queue position if available)
+     |
+     v
+[/notes/:jobId]  status = processing  (poll every 4s)
+     |           Transcribing -> Summarizing -> Action items -> Mind map
+     |
+     +--> failed    --> [Error message + "Upload another file"] + failure email
+     |
+     +--> completed --> success email
+                          |
+                          v
+                 [ Transcript | Summary | Mind Map | Action Items ]
+```
+
+### Admin
+
+```
+[/admin/login] -> email + password -> [/admin Overview: queue health + jobs]
+                                           |
+        +----------------+-----------------+-----------------+
+        v                v                 v                 v
+   [Settings]         [Jobs]           [Usage]          [Email log]
+     AI primary:   enter URL + key -> Fetch models -> pick models -> Test connection -> Save
+     AI fallback:  same fields, optional
+     Resend:       key + sender -> Save -> Send test email (manual recipient)
+```
+
+### Screen inventory (input for UI prototyping)
+
+| Route | Screen | Required states |
+|---|---|---|
+| `/` | Landing with one CTA to `/login` | default; signed-in users redirect to `/dashboard` |
+| `/login` | Email form, then OTP input | ready, service not ready, sending, code sent, send failed, wrong code, expired |
+| `/auth/verify` | Magic link confirmation | ready, verifying, invalid or expired |
+| `/dashboard` | Sidebar history + dropzone | empty history, with history, AI not configured, drag over, uploading, upload error |
+| `/notes/:jobId` | Progress view or result tabs | queued, processing (4 stages), retrying, failed, completed, not found |
+| `/notes/:jobId` Transcript tab | Scrollable text with copy button | default, copied |
+| `/notes/:jobId` Summary tab | Rendered Markdown | default |
+| `/notes/:jobId` Mind Map tab | Markmap canvas: zoom, pan, collapse, fit | default |
+| `/notes/:jobId` Action Items tab | Checkbox list with optional assignee and due text | default, all done, none found, save error |
+| `/admin/login` | Email + password form | default, invalid credentials |
+| `/admin` | Queue health cards + recent jobs | default, empty, queue unavailable |
+| `/admin/jobs` | Job table with status filter | default, empty, error detail expanded |
+| `/admin/usage` | Per-user totals for a date range | default, empty |
+| `/admin/emails` | Email log table | default, empty |
+| `/admin/settings` | AI primary, AI fallback, Resend forms | unconfigured, saved (masked key), testing, test passed, test failed |
+
+The UI is English only, responsive down to 360px, and the sidebar collapses into a drawer on mobile.
+
+## 5. Feature Requirements
+
+P0 blocks the release; P1 ships in v1 but may be built after all P0 items.
+
+| Feature | Description | Priority |
+|---|---|---|
+| Passwordless auth | One email containing a magic link and a 6-digit OTP; single use; 10-minute expiry; max 5 OTP attempts | P0 |
+| Service-not-ready state | Login page shows a clear state instead of erroring when Resend is unconfigured | P0 |
+| Audio upload | Dropzone; mp3, m4a, wav, mpeg; max `MAX_UPLOAD_SIZE` (default 100 MB); streamed to disk | P0 |
+| Upload guard | Upload rejected with an explicit message when AI is unconfigured; no job created | P0 |
+| Processing pipeline | Worker runs transcription, summary, action items, mind map | P0 |
+| Retry and fallback | Fallback provider and exponential backoff for transient errors only | P0 |
+| Watchdog | Requeues stalled jobs, max 3 times | P0 |
+| Progress view | 4-second polling showing status and current stage | P0 |
+| Queue position | Shows position while waiting, when available | P1 |
+| Transcript view | Full text with copy button | P0 |
+| Summary view | Executive summary rendered from Markdown | P0 |
+| Mind map viewer | Interactive Markmap with zoom, pan, collapse, fit | P0 |
+| Action items | Checkbox list; state persists | P0 |
+| Note history | Sidebar list of the user's jobs, newest first | P0 |
+| Result emails | Success and failure notifications | P0 |
+| Admin auth | Email + password, independent of email delivery | P0 |
+| AI configuration | Primary and optional fallback: base URL, API key, transcription model, text model | P0 |
+| Fetch models | Loads the model list from the provider into the model selectors | P1 |
+| Test connection | Verifies each AI provider through the worker | P0 |
+| Resend configuration | API key, sender name, sender email, plus "Send test email" | P0 |
+| Job list | Status, user, audio duration, processing time, provider, retries, error | P0 |
+| Usage log | Job count and estimated cost per user per period | P1 |
+| Price rates | Optional per-provider rates used to estimate cost | P1 |
+| Email log | Status of login, result, and test emails | P1 |
+| Queue health | Waiting, active, and failed counts | P1 |
+| Deployment | `docker-compose.yml`, single Dockerfile, initial migration, idempotent seed | P0 |
+
+## 6. Tech Stack
+
+Locked. Do not substitute.
+
+| Layer | Technology | Reason |
+|---|---|---|
+| Web framework | Next.js (App Router) | One codebase serves both UIs and the API. |
+| Language | TypeScript (strict) | Shared types keep web and worker contracts aligned. |
+| Styling | Tailwind CSS | Utility classes map directly from prototype to code. |
+| API | Next.js Route Handlers | No separate API server is needed at this scale. |
+| Worker | Node.js + BullMQ | Long-running AI work stays off the request path with built-in retry primitives. |
+| Database | PostgreSQL | Reliable relational store for jobs, configuration, and usage. |
+| ORM | Prisma | Typed client and committed, replayable migrations. |
+| Queue broker | Redis | Required by BullMQ. |
+| Email | Resend | Simple API for login codes and notifications. |
+| AI | OpenAI-compatible API | Providers can be swapped by changing base URL and models. |
+| Mind map | Markmap | Renders interactive maps directly from Markdown. |
+| Audio processing | ffmpeg / ffprobe | Transcription APIs cap request size, so audio must be probed and split. |
+| Deployment | Docker + Docker Compose | One reproducible artifact for a single VPS. |
+
+## 7. System Architecture
+
+```
+                          Internet
+                             |
+                             | HTTPS (custom domain, Let's Encrypt)
+                             v
+                 +-----------------------+
+                 | Dokploy Traefik proxy |
+                 +-----------+-----------+
+                             |  only route: web:3000
+                             v
+  +--------------------------------------------------------------------+
+  | Single VPS - Docker Compose (private network)                      |
+  |                                                                    |
+  |   +----------------+   add jobs, read counts   +---------------+   |
+  |   |      web       | ------------------------> |     redis     |   |
+  |   | Next.js UI/API |                           | BullMQ broker |   |
+  |   +--+----------+--+                           +-------+-------+   |
+  |      |          |                                      ^           |
+  |      |          |                         consume jobs |           |
+  |      |          |                                      |           |
+  |      |          |  SQL    +--------+   SQL     +-------+-------+   |
+  |      |          +-------> |   db   | <-------- |    worker     |---+--> AI provider
+  |      |                    | Postgres|          | BullMQ, no    |   |    (primary / fallback)
+  |      |                    +--------+           | HTTP port     |---+--> Resend (results)
+  |      |                        ^                +-------+-------+   |
+  |      |                        | migrate + seed         |           |
+  |      |                    +---+-----+                  |           |
+  |      |                    | migrate | (one-shot, exits)|           |
+  |      |                    +---------+                  |           |
+  |      |  write uploads                    read audio,   |           |
+  |      v                                   write outputs v           |
+  |   +----------------------------------------------------------+     |
+  |   | named volume "appdata" mounted at /data (web AND worker) |     |
+  |   +----------------------------------------------------------+     |
+  +--------------------------------------------------------------------+
+         |
+         +--> Resend (login codes and test email, sent by web)
+```
+
+### Service rules
+
+| Service | Command | Exposes | Rule |
+|---|---|---|---|
+| `web` | `next start` | 3000, internal, routed by proxy | Writes jobs to the queue; MUST NOT call any AI provider. |
+| `worker` | `node dist/worker.js` | nothing | The only service that calls AI providers. |
+| `migrate` | `prisma migrate deploy && node dist/seed.js` | nothing | Runs once and exits. |
+| `db` | postgres image | nothing | Private network only. |
+| `redis` | redis image | nothing | `appendonly yes`, `maxmemory-policy noeviction`, so queued jobs survive restarts. |
+
+### Communication rules
+
+| Rule | Reason |
+|---|---|
+| "Test connection" and "Fetch models" are enqueued on `admin-tasks` and executed by `worker`; the admin UI polls for the result. | This keeps the rule that `web` never calls an AI provider. |
+| `web` calls Resend directly for login and test emails only. | The person waiting needs an immediate success or failure. |
+| `worker` sends result notification emails. | They are a consequence of job completion. |
+| AI and Resend configuration is read from the database at the start of every job and request, never cached across jobs. | Changes apply without restart. |
+| `APP_SECRET` MUST be identical in every service. | Different values make credential decryption fail. |
+| `/data` is the same mount path in `web` and `worker`. | Stored file paths resolve identically in both containers. |
+
+### Queues
+
+| Queue | Producer | Consumer | Concurrency |
+|---|---|---|---|
+| `pipeline` | `web`, watchdog | `worker` | `WORKER_CONCURRENCY` (default 2) |
+| `admin-tasks` | `web` | `worker` | 1, separate so tests never wait behind long audio jobs |
+| `maintenance` | `worker` scheduler | `worker` | 1, runs the watchdog every 5 minutes |
+
+### Repository layout
+
+One repository and one multi-stage Dockerfile; no monorepo or workspaces.
+
+```
+.
+|-- Dockerfile
+|-- docker-compose.yml
+|-- .env.example
+|-- package.json
+|-- prisma/
+|   |-- schema.prisma
+|   |-- migrations/          (committed)
+|   `-- seed.ts
+`-- src/
+    |-- app/                 (pages + Route Handlers: web only)
+    |-- components/
+    |-- worker/              (BullMQ processors, watchdog: worker only)
+    `-- shared/              (imported by web, worker, seed)
+        |-- db/              (Prisma client)
+        |-- crypto/          (credential encryption, hashing)
+        |-- ai/              (provider client, error classification, fallback)
+        |-- email/           (Resend client, templates, logging)
+        |-- queue/           (queue names, payload types)
+        |-- storage/         (volume paths)
+        `-- config/          (env validation, DB config loaders)
+```
+
+A lint rule MUST forbid `src/app` from importing `src/shared/ai`, so the web/AI boundary is enforced by tooling.
+
+## 8. Database Schema
+
+All `id` fields are `String` (cuid). All timestamps are `DateTime` in UTC.
+
+### User
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| email | String | unique, lowercased |
+| createdAt | DateTime | created on first successful verification |
+| lastLoginAt | DateTime? | |
+
+### LoginToken
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| email | String | indexed; user may not exist yet |
+| linkTokenHash | String | unique, SHA-256 of a 32-byte random token |
+| otpHash | String | HMAC-SHA256 of the 6-digit code, keyed from APP_SECRET |
+| attemptCount | Int | default 0, max 5 |
+| expiresAt | DateTime | createdAt + 10 minutes |
+| consumedAt | DateTime? | set atomically on use or when superseded |
+| createdAt | DateTime | |
+
+### UserSession
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| userId | String | FK User |
+| tokenHash | String | unique |
+| expiresAt | DateTime | 30 days |
+| createdAt | DateTime | |
+
+### Admin
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| email | String | unique, lowercased |
+| passwordHash | String | argon2id |
+| createdAt | DateTime | |
+| lastLoginAt | DateTime? | |
+
+### AdminSession
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| adminId | String | FK Admin |
+| tokenHash | String | unique |
+| expiresAt | DateTime | 8 hours |
+| createdAt | DateTime | |
+
+### AiProviderConfig
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| role | Enum `PRIMARY`, `FALLBACK` | unique; at most one row each |
+| baseUrl | String | e.g. `https://api.openai.com/v1` |
+| apiKeyEncrypted | String | AES-256-GCM |
+| apiKeyMask | String | e.g. `sk-...4f2a` |
+| transcriptionModel | String | |
+| textModel | String | |
+| pricePerAudioMinuteUsd | Decimal? | for cost estimates |
+| pricePer1mInputTokensUsd | Decimal? | for cost estimates |
+| pricePer1mOutputTokensUsd | Decimal? | for cost estimates |
+| updatedAt | DateTime | |
+
+### EmailConfig
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK, fixed value `default` (singleton) |
+| apiKeyEncrypted | String | AES-256-GCM |
+| apiKeyMask | String | e.g. `re_...9c1d` |
+| senderName | String | |
+| senderEmail | String | must belong to a domain verified in Resend |
+| updatedAt | DateTime | |
+
+### Job
+
+A job is also the user-facing "note", so there is one id from upload to result.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| userId | String | FK User; indexed with createdAt |
+| title | String | original filename, replaced by a generated title after summary |
+| originalFilename | String | display only, never used as a path |
+| mimeType | String | |
+| fileSizeBytes | Int | |
+| filePath | String | `/data/uploads/{jobId}/original.{ext}` |
+| audioDurationSec | Int? | set by worker with ffprobe |
+| status | Enum `queued`, `processing`, `completed`, `failed` | indexed |
+| stage | Enum? `transcription`, `summary`, `action_items`, `mind_map` | current or last stage |
+| progress | Int | 0-100 |
+| retryCount | Int | transient retries, max 3 |
+| watchdogCount | Int | watchdog requeues, max 3 |
+| runId | String? | fencing token for the current execution |
+| heartbeatAt | DateTime? | updated every 60s while processing |
+| providerUsed | Enum? `PRIMARY`, `FALLBACK`, `MIXED` | |
+| stageProviders | Json? | per stage: role, base URL host, model |
+| errorCode | String? | see section 11 |
+| errorMessage | String? | sanitized, safe to show |
+| createdAt | DateTime | |
+| startedAt | DateTime? | first time processing began |
+| finishedAt | DateTime? | completed or failed |
+| updatedAt | DateTime | |
+
+### JobResult
+
+| Field | Type | Notes |
+|---|---|---|
+| jobId | String | PK, FK Job (1:1) |
+| transcript | String? | written after transcription |
+| summaryMarkdown | String? | written after summary |
+| actionItemsExtractedAt | DateTime? | checkpoint, set even when zero items |
+| mindMapMarkdown | String? | written after mind map |
+| inputTokens | Int | default 0 |
+| outputTokens | Int | default 0 |
+| updatedAt | DateTime | |
+
+### ActionItem
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| jobId | String | FK Job |
+| position | Int | display order |
+| text | String | |
+| assignee | String? | only if a name is spoken; not diarization |
+| dueText | String? | as spoken, not parsed |
+| isDone | Boolean | default false |
+| completedAt | DateTime? | |
+
+### UsageEntry
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| jobId | String | unique, FK Job; one charge per job at most |
+| userId | String | FK User; indexed with createdAt |
+| providerUsed | Enum `PRIMARY`, `FALLBACK`, `MIXED` | |
+| audioDurationSec | Int | |
+| inputTokens | Int | |
+| outputTokens | Int | |
+| estimatedCostUsd | Decimal(12,6) | 0 when rates are unset |
+| createdAt | DateTime | |
+
+Created only in the same transaction that sets the job to `completed`; failed jobs never produce an entry.
+
+### EmailLog
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| type | Enum `LOGIN`, `RESULT_SUCCESS`, `RESULT_FAILURE`, `TEST` | `LOGIN` covers magic link and OTP |
+| toEmail | String | |
+| status | Enum `PENDING`, `SENT`, `FAILED` | `SENT` means accepted by Resend |
+| providerMessageId | String? | |
+| errorMessage | String? | |
+| userId | String? | FK User |
+| jobId | String? | FK Job |
+| dedupeKey | String? | unique, `{type}:{jobId}` for result emails |
+| createdAt | DateTime | |
+
+### Relations
+
+```
+User   1---N UserSession
+User   1---N Job
+User   1---N UsageEntry
+User   1---N EmailLog
+Admin  1---N AdminSession
+Job    1---1 JobResult
+Job    1---N ActionItem
+Job    1---0..1 UsageEntry
+Job    1---N EmailLog
+LoginToken, AiProviderConfig, EmailConfig: standalone
+```
+
+## 9. API Endpoints
+
+Conventions:
+
+- JSON in and out, except upload.
+- Errors: `{ "error": { "code": "STRING", "message": "Human readable" } }`.
+- Lists: `?cursor=&limit=` (default 25, max 100) returning `{ items, nextCursor }`.
+- State-changing requests MUST carry an `Origin` equal to `APP_URL`, which blocks cross-site request forgery.
+- Another user's resource returns `404`, which avoids confirming it exists.
+
+### Public
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/health` | none | - | `200 {ok}`; `503` if db or redis is down |
+| GET | `/api/public/status` | none | - | `200 {emailReady}` |
+| POST | `/api/auth/request` | none | `{email}` | `200 {ok}`; `503 EMAIL_NOT_CONFIGURED`; `502 EMAIL_SEND_FAILED` |
+| POST | `/api/auth/verify-otp` | none | `{email, code}` | `200 {user}` + cookie; `400 INVALID_CODE`; `410 CODE_EXPIRED` |
+| POST | `/api/auth/verify-link` | none | `{token}` | `200 {user}` + cookie; `410 LINK_EXPIRED` |
+| POST | `/api/admin/auth/login` | none | `{email, password}` | `200 {admin}` + cookie; `401 INVALID_CREDENTIALS` |
+
+### User
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/api/auth/logout` | user | - | `204` |
+| GET | `/api/me` | user | - | `200 {user, aiReady, maxUploadSize}` |
+| POST | `/api/jobs` | user | `multipart/form-data`, field `file` | `202 {jobId}`; `503 AI_NOT_CONFIGURED`; `503 QUEUE_UNAVAILABLE`; `413 FILE_TOO_LARGE`; `415 UNSUPPORTED_FORMAT` |
+| GET | `/api/jobs` | user | `?cursor&limit` | `200 {items:[{id,title,status,createdAt,audioDurationSec}], nextCursor}` |
+| GET | `/api/jobs/:id` | user | - | `200 {job, result:{transcript,summaryMarkdown,mindMapMarkdown}, actionItems[]}` |
+| GET | `/api/jobs/:id/status` | user | - | `200 {status, stage, progress, queuePosition, retryCount, errorCode, errorMessage}` |
+| PATCH | `/api/jobs/:id/action-items/:itemId` | user | `{isDone}` | `200 {actionItem}` |
+
+### Admin
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/api/admin/auth/logout` | admin | - | `204` |
+| GET | `/api/admin/me` | admin | - | `200 {admin}` |
+| GET | `/api/admin/config/ai` | admin | - | `200 {primary, fallback}` with `apiKeyMask`, never the key |
+| PUT | `/api/admin/config/ai/:role` | admin | `{baseUrl, apiKey?, transcriptionModel, textModel, pricePerAudioMinuteUsd?, pricePer1mInputTokensUsd?, pricePer1mOutputTokensUsd?}` | `200 {config}` masked; `400 API_KEY_REQUIRED` |
+| DELETE | `/api/admin/config/ai/fallback` | admin | - | `204` |
+| POST | `/api/admin/config/ai/:role/models` | admin | `{baseUrl?, apiKey?}` | `202 {taskId}` |
+| POST | `/api/admin/config/ai/:role/test` | admin | `{baseUrl?, apiKey?, transcriptionModel?, textModel?}` | `202 {taskId}` |
+| GET | `/api/admin/tasks/:taskId` | admin | - | `200 {state: pending\|done\|error, result?, error?}` |
+| GET | `/api/admin/config/email` | admin | - | `200 {apiKeyMask, senderName, senderEmail}` or `200 null` |
+| PUT | `/api/admin/config/email` | admin | `{apiKey?, senderName, senderEmail}` | `200 {config}` masked; `400 API_KEY_REQUIRED` |
+| POST | `/api/admin/config/email/test` | admin | `{to}` | `200 {status, providerMessageId}`; `502 EMAIL_SEND_FAILED`; `503 EMAIL_NOT_CONFIGURED` |
+| GET | `/api/admin/jobs` | admin | `?status&cursor&limit` | `200 {items:[{id,status,stage,userEmail,audioDurationSec,processingTimeSec,providerUsed,retryCount,watchdogCount,errorCode,errorMessage,createdAt}], nextCursor}` |
+| GET | `/api/admin/usage` | admin | `?from&to` (default: current month, UTC) | `200 {items:[{userId,userEmail,jobCount,audioMinutes,estimatedCostUsd}], totals}` |
+| GET | `/api/admin/email-logs` | admin | `?type&status&cursor&limit` | `200 {items:[EmailLog], nextCursor}` |
+| GET | `/api/admin/queue-health` | admin | - | `200 {waiting, active, delayed, failed}` |
+
+`:role` is `primary` or `fallback`. Omitting `apiKey` keeps the stored key; if `baseUrl` differs from the stored value, `apiKey` is required so a stored key is never sent to a new host.
+
+`waiting`, `active`, and `delayed` come from BullMQ; `failed` counts `Job` rows with status `failed` so it survives queue cleanup.
+
+## 10. Environment Variables
+
+Environment variables are for bootstrap and connectivity only. AI and Resend settings MUST NOT be environment variables.
+
+| Variable | Purpose | Used By | Example |
+|---|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection | web, worker, migrate | `postgresql://notetaker:CHANGE_ME@db:5432/notetaker` |
+| `REDIS_URL` | BullMQ broker connection | web, worker | `redis://redis:6379` |
+| `APP_SECRET` | Credential encryption and OTP HMAC; at least 32 random bytes | web, worker, migrate | output of `openssl rand -base64 48` |
+| `APP_URL` | Public origin for magic links and Origin checks | web, worker | `https://notes.example.com` |
+| `ADMIN_EMAIL` | First admin account | migrate | `admin@example.com` |
+| `ADMIN_PASSWORD` | First admin password, min 12 characters | migrate | `CHANGE_ME_long_password` |
+| `WORKER_CONCURRENCY` | Parallel pipeline jobs, default 2 | worker | `2` |
+| `MAX_UPLOAD_SIZE` | Upload limit in bytes, default 104857600 | web | `104857600` |
+| `POSTGRES_PASSWORD` | Initializes the database container; must match `DATABASE_URL` | db | `CHANGE_ME` |
+
+`POSTGRES_PASSWORD` is required by the official postgres image and is not read by application code. `POSTGRES_USER` and `POSTGRES_DB` are fixed to `notetaker` in `docker-compose.yml`.
+
+Each service validates its required variables at startup and exits with a named error if one is missing.
+
+## 11. Processing Pipeline
+
+### Upload
+
+```
+POST /api/jobs
+  1. require user session
+  2. AI primary configured?          no -> 503 AI_NOT_CONFIGURED (stop; nothing written)
+  3. stream file to /data/uploads/{jobId}/ ; abort when bytes > MAX_UPLOAD_SIZE
+  4. check extension and magic bytes -> 415 and delete file on mismatch
+  5. insert Job(status=queued)
+  6. add {jobId} to "pipeline"       fails -> delete job and file, 503 QUEUE_UNAVAILABLE
+  7. return 202 {jobId}
+```
+
+| Format | Extensions | Accepted MIME types |
+|---|---|---|
+| MP3 / MPEG audio | `.mp3`, `.mpeg` | `audio/mpeg`, `audio/mp3` |
+| M4A | `.m4a` | `audio/mp4`, `audio/x-m4a`, `audio/m4a` |
+| WAV | `.wav` | `audio/wav`, `audio/x-wav`, `audio/wave` |
+
+### Stages
+
+| Order | Stage | Progress | Work | Output |
+|---|---|---|---|---|
+| 0 | prepare | 0-5 | Read config; ffprobe; convert to mono 16 kHz 32 kbps MP3; split into 10-minute chunks | `audioDurationSec`, chunks in `/data/work/{jobId}/` |
+| 1 | `transcription` | 5-55 | Transcribe chunks in order; progress advances per chunk | `JobResult.transcript` |
+| 2 | `summary` | 55-70 | Title plus executive summary (overview, key points, decisions) | `Job.title`, `JobResult.summaryMarkdown` |
+| 3 | `action_items` | 70-85 | Extract JSON array of `{text, assignee?, dueText?}` | `ActionItem` rows |
+| 4 | `mind_map` | 85-100 | Markdown heading and list hierarchy, max depth 4 | `JobResult.mindMapMarkdown` |
+
+Pipeline rules:
+
+- Each stage writes `stage` and `progress` to the database so the UI reflects real state.
+- A stage whose output already exists is skipped on retry, which avoids paying for completed work twice.
+- Transcripts over 48,000 characters are processed in sections and then merged, so they fit model context limits.
+- Generated content uses the language spoken in the audio; only the UI is English.
+- Model JSON is schema-validated; one repair request is allowed, then the job fails with `INVALID_MODEL_OUTPUT`.
+- Recordings longer than 4 hours fail with `AUDIO_TOO_LONG`, which bounds cost and processing time.
+- Outputs are also written to `/data/outputs/{jobId}/` (`transcript.txt`, `summary.md`, `mindmap.md`); the database is the source of truth for reads.
+- Work files are deleted when the job reaches a final state; original audio is kept.
+
+### Status transitions
+
+```
+queued -> processing -> completed
+   ^          |
+   |          +-------> failed    (permanent error, retries exhausted, watchdog limit)
+   +----------+
+     transient retry (during backoff) or watchdog requeue
+```
+
+### Error classification
+
+| Condition | Class | Fallback | Retry | `errorCode` |
+|---|---|---|---|---|
+| Timeout or network connection error | transient | yes | yes | `PROVIDER_TIMEOUT` |
+| HTTP 429 | transient | yes | yes | `PROVIDER_RATE_LIMITED` |
+| HTTP 5xx | transient | yes | yes | `PROVIDER_UNAVAILABLE` |
+| HTTP 400 or any other 4xx (including 401, 403, 404) | permanent | no | no | `PROVIDER_REJECTED` |
+| Invalid file or corrupt audio | permanent | no | no | `AUDIO_INVALID` |
+| Recording too long | permanent | no | no | `AUDIO_TOO_LONG` |
+| Unusable model output after repair | permanent | no | no | `INVALID_MODEL_OUTPUT` |
+| Configuration missing or undecryptable | permanent | no | no | `CONFIG_INVALID` |
+| Database, Redis, or disk I/O error | transient | no | yes | `INFRASTRUCTURE` |
+| Watchdog limit exceeded | final | no | no | `STALLED` |
+
+### Fallback
+
+```
+for each AI call:
+  try PRIMARY
+    ok               -> record PRIMARY
+    permanent error  -> fail job
+    transient error  -> FALLBACK configured?
+                          no  -> attempt fails (retry policy)
+                          yes -> try FALLBACK
+                                   ok        -> record FALLBACK
+                                   transient -> attempt fails (retry policy)
+                                   permanent -> fail job
+```
+
+- Request timeouts: 300s per transcription chunk, 120s per text call.
+- SDK built-in retries are disabled so that retry counts stay accurate.
+- `providerUsed` is `MIXED` when different calls in one job succeeded on different providers.
+
+### Retry
+
+- Maximum 3 retries (4 attempts total) with exponential backoff of 30s, 60s, 120s.
+- Permanent errors throw BullMQ `UnrecoverableError` so no retry is scheduled.
+- `retryCount` is persisted, so a watchdog requeue does not reset the retry budget.
+- Every terminal failure (permanent, exhausted, or stalled) sets `failed` and sends one failure email.
+- Every completion sends one success email.
+- Email failure is logged and never changes job status.
+
+### Watchdog
+
+Runs every 5 minutes in `worker`.
+
+| Check | Action |
+|---|---|
+| `processing` and `heartbeatAt` older than 30 minutes, `watchdogCount < 3` | Increment `watchdogCount`, clear `runId`, set `queued`, re-add to queue |
+| `processing` and `heartbeatAt` older than 30 minutes, `watchdogCount = 3` | Set `failed` with `STALLED`, send failure email |
+| `queued` for over 5 minutes with no waiting, delayed, or active BullMQ job | Re-add to queue (covers lost queue entries) |
+
+- Every database write by a processor is conditional on `runId`, so a stale execution cannot overwrite a newer one.
+- BullMQ `maxStalledCount` is 0, which makes the watchdog the single recovery authority.
+- On `SIGTERM`, `worker` returns in-flight jobs to `queued` without consuming a retry, so redeploys do not strand jobs.
+
+### Frontend polling
+
+- Poll `/api/jobs/:id/status` every 4 seconds while status is `queued` or `processing`; stop on a final state.
+- Show the current stage name and progress; show `queuePosition` (1-based) only when it is not null.
+- When `queued` with `retryCount > 0`, show "Retrying shortly".
+
+### Admin tasks
+
+| Task | Worker behavior |
+|---|---|
+| Fetch models | `GET {baseUrl}/models`, return model ids; the UI also allows typing a model name manually because some providers lack this endpoint |
+| Test connection | Run a minimal text completion and transcribe a bundled 1-second audio sample; report each result separately |
+
+Results are kept as the BullMQ return value for 10 minutes; tasks time out after 60 seconds and are not retried.
+
+## 12. Security Considerations
+
+### Credential encryption
+
+- AI and Resend API keys MUST be stored encrypted and never in plaintext.
+- Algorithm: AES-256-GCM with a random 12-byte IV per value; the key is derived from `APP_SECRET` with HKDF-SHA256.
+- Stored format: `v1:{iv}:{authTag}:{ciphertext}` (base64), so the scheme can be versioned.
+- Decryption failure (for example a mismatched `APP_SECRET`) produces an explicit configuration error, not a 500 or a silent empty value.
+- Unsaved keys placed in `admin-tasks` payloads MUST be encrypted, so plaintext never reaches Redis.
+
+### Masking
+
+- `GET` configuration endpoints return only the mask (first 3 characters, `...`, last 4).
+- Plaintext keys MUST NOT be sent to the client, written to logs, or included in error messages.
+- The admin form shows the mask as placeholder text; an empty field means "keep existing key".
+
+### Authentication and sessions
+
+| Item | End user | Admin |
+|---|---|---|
+| Cookie | `an_user` | `an_admin` |
+| Flags | `HttpOnly`, `Secure`, `SameSite=Lax` | `HttpOnly`, `Secure`, `SameSite=Strict` |
+| Lifetime | 30 days | 8 hours |
+| Storage | `UserSession`, token hashed | `AdminSession`, token hashed |
+| Revocation | logout deletes row | logout deletes row |
+
+- Login tokens are single use, expire after 10 minutes, and are consumed atomically; a new request invalidates earlier ones.
+- The magic link is `{APP_URL}/auth/verify#token=...` and requires a button click, so email scanners cannot consume it and the token stays out of server logs.
+- A 60-second resend cooldown applies per email address.
+- `/api/auth/request` responds identically for new and existing addresses, which prevents account enumeration.
+- Admin passwords are hashed with argon2id.
+- Admin login never depends on email delivery, because Resend is unconfigured on a fresh deploy.
+- Every Route Handler verifies its own session; middleware alone is not an authorization boundary.
+
+### Input and output safety
+
+- Upload paths are built from server-generated ids only, which prevents path traversal.
+- ffmpeg is invoked with an argument array, never through a shell.
+- Raw HTML MUST be disabled or escaped in both Markdown rendering and Markmap, because model output derived from audio is untrusted.
+- Containers run as a non-root user.
+- Only `web` is reachable from the internet.
+
+## 13. Deployment & Migration Strategy
+
+### Target
+
+- VPS with Dokploy, project type **Docker Compose** (not Application).
+- Built from the GitHub repository; auto-redeploy on push to `main`.
+- Custom domain with Let's Encrypt SSL, mapped only to `web` port 3000.
+- No service publishes a host port.
+
+### Dockerfile stages
+
+| Stage | Contents |
+|---|---|
+| `deps` | Install all dependencies from the lockfile |
+| `build` | `prisma generate`, `next build`, bundle `worker` and `seed` into `dist/` |
+| `runner` | Node LTS slim, ffmpeg, production dependencies (including Prisma CLI), `.next`, `public`, `dist`, `prisma/`; non-root; `/data` owned by the app user |
+
+### Compose
+
+```yaml
+x-app: &app
+  image: ai-notetaker:latest
+  environment: &app-env
+    DATABASE_URL: ${DATABASE_URL}
+    APP_SECRET: ${APP_SECRET}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notetaker
+      POSTGRES_DB: notetaker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notetaker -d notetaker"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    <<: *app
+    build: .
+    restart: "no"
+    command: ["sh", "-c", "npx prisma migrate deploy && node dist/seed.js"]
+    environment:
+      <<: *app-env
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    <<: *app
+    pull_policy: never
+    restart: unless-stopped
+    command: ["npx", "next", "start", "-p", "3000"]
+    environment:
+      <<: *app-env
+      REDIS_URL: ${REDIS_URL}
+      APP_URL: ${APP_URL}
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-104857600}
+    expose: ["3000"]
+    volumes: ["appdata:/data"]
+    networks: [default, dokploy-network]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    <<: *app
+    pull_policy: never
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    stop_grace_period: 60s
+    environment:
+      <<: *app-env
+      REDIS_URL: ${REDIS_URL}
+      APP_URL: ${APP_URL}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+    volumes: ["appdata:/data"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  appdata:
+
+networks:
+  dokploy-network:
+    external: true
+```
+
+Only `migrate` declares `build`, so the shared image is built once.
+
+### Startup order
+
+```
+db (healthy) -> migrate (exit 0) -> web, worker
+redis (healthy) ----------------------^
+```
+
+- `web` and `worker` MUST NOT run migrations in their entrypoints, so there is exactly one migration runner.
+
+### Redeploy flow
+
+A plain `docker compose up -d` can replace the running `web` and `worker` containers before `migrate` has finished, so the deploy command MUST gate the swap on a successful migration:
+
+```
+docker compose build
+  && docker compose run --rm migrate      # non-zero exit stops here; old containers keep serving
+  && docker compose up -d --remove-orphans
+```
+
+- Configure this as the custom deploy command in Dokploy, keeping the project name and compose file flags that Dokploy uses.
+- Verify the custom command on the first deployment with the failed-migration test in section 15, because command handling can differ between Dokploy versions.
+- `up -d` runs `migrate` again, which is safe because both migration and seed are idempotent.
+
+### Migration rules
+
+- Use `prisma migrate deploy`; `prisma db push` MUST NOT be used in any deployment.
+- `prisma/migrations/` is committed to the repository.
+- `migrate` waits for `db` to be healthy, runs migrations then the seed, and exits.
+- A failed migration or seed exits non-zero, so new `web` and `worker` containers do not start.
+- Migrations MUST be additive only (new tables or nullable columns), so the previous app version keeps working against the new schema.
+- Destructive changes require a documented manual procedure and are never automated.
+- A partially applied migration is resolved manually with `prisma migrate resolve` before the next deploy.
+
+### Seed
+
+- Upsert the admin by `ADMIN_EMAIL` with an empty `update` clause, so an existing password is never overwritten.
+- If the admin does not exist and `ADMIN_PASSWORD` is missing or shorter than 12 characters, exit non-zero.
+- The seed creates no AI or email configuration.
+
+### Reverse proxy limits
+
+| Concern | Setting | Reason |
+|---|---|---|
+| Request read timeout | Set Traefik `entryPoints.websecure.transport.respondingTimeouts.readTimeout` to `300s` | Recent Traefik versions default to 60s, which cuts off slow uploads. |
+| Node request timeout | Keep the 300s default | A 100 MB upload needs about 2.8 Mbps to finish in time. |
+| Body size | Do not add a Traefik buffering limit below `MAX_UPLOAD_SIZE` + 1 MB | Multipart framing adds overhead. |
+| Next.js body handling | Exclude `/api/jobs` from middleware and stream the multipart body to disk | Buffering large bodies truncates them or exhausts memory. |
+| CDN in front | Check the CDN upload cap before raising `MAX_UPLOAD_SIZE` | Some plans cap request bodies at 100 MB. |
+
+### Fresh deploy checklist
+
+1. Set all environment variables in Dokploy and point DNS to the VPS.
+2. Set the proxy timeout, then deploy.
+3. Log in at `/admin/login` with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+4. Configure Resend and send a test email.
+5. Configure the primary AI provider, test it, and save; optionally add the fallback.
+6. Register as an end user and upload a short file.
+
+## 14. Known Limitations
+
+- The local volume binds `web` and `worker` to one host, so the system cannot scale horizontally.
+- There is no external object storage; losing the volume loses all audio and output files.
+- There is no rate limiting beyond OTP attempt caps and the resend cooldown, so login, admin login, and upload can be abused.
+- There is no retention policy; audio and records accumulate until the disk is full.
+- There are no automated backups for PostgreSQL or the volume.
+- Users cannot delete notes or their account.
+- Rotating `APP_SECRET` makes stored API keys unreadable; the admin must re-enter them.
+- Changing `ADMIN_EMAIL` creates an additional admin and does not remove the old one.
+- There is no admin password change or reset UI.
+- Email status reflects acceptance by Resend, not inbox delivery.
+- Cost figures are estimates from admin-entered rates and exclude spend on failed or retried calls.
+- Transcript chunk boundaries can split a word.
+- Redeploys may cause brief downtime while containers are swapped.
+
+## 15. Acceptance Criteria
+
+### Authentication
+
+- [ ] A new email receives one message containing both a magic link and a 6-digit code, and either one signs in.
+- [ ] A used or expired link or code is rejected; a sixth OTP attempt fails even with the correct code.
+- [ ] With Resend unconfigured, `/login` shows "service not ready" and no request returns 500.
+- [ ] A user session cannot access admin endpoints, and an admin session cannot access user endpoints.
+
+### Upload
+
+- [ ] mp3, m4a, wav, and mpeg files are accepted and return `202 {jobId}` without waiting for processing.
+- [ ] Oversized and unsupported files are rejected with a clear message and leave no file or job.
+- [ ] With AI unconfigured, upload returns `AI_NOT_CONFIGURED`, and no `Job` row or queue entry exists.
+- [ ] A 100 MB file uploads successfully through the production proxy.
+
+### Pipeline
+
+- [ ] A valid recording reaches `completed` with all four outputs.
+- [ ] A 90-minute recording completes through chunking.
+- [ ] A primary 429, 5xx, or timeout is served by the fallback, and the job records it.
+- [ ] A 400 response or corrupt file fails immediately with `retryCount = 0` and no fallback call.
+- [ ] Persistent transient errors produce exactly 3 retries, then `failed` and one failure email.
+- [ ] Killing `worker` mid-job leads to requeue by the watchdog; the fourth stall marks the job `failed`.
+- [ ] No more than `WORKER_CONCURRENCY` pipeline jobs are active at once.
+
+### Progress and results
+
+- [ ] The status view polls every 4 seconds, shows the current stage, and stops on a final state.
+- [ ] Transcript, Summary, Mind Map, and Action Items all render for a completed job.
+- [ ] The mind map supports zoom, pan, collapse, and fit.
+- [ ] Checked action items remain checked after reload.
+- [ ] HTML in model output is displayed inert and never executed.
+
+### History
+
+- [ ] The sidebar lists only the signed-in user's notes, newest first, with status.
+- [ ] Requesting another user's job id returns 404.
+
+### Admin
+
+- [ ] The seeded admin can log in on a fresh deploy with no Resend configuration.
+- [ ] Saved API keys are ciphertext in the database and masked in every API response.
+- [ ] "Fetch models" and "Test connection" work with `web` making no outbound AI request.
+- [ ] "Send test email" delivers to the entered address and appears in the email log.
+- [ ] Configuration changes apply to the next job without any restart.
+- [ ] The job list shows status, user, audio duration, processing time, provider, retry count, and error.
+- [ ] Usage totals match completed jobs per user per period, and failed jobs add nothing.
+- [ ] Queue health shows waiting, active, and failed counts.
+
+### Deployment and migration
+
+- [ ] `docker compose up` on an empty host brings up `db`, `redis`, `migrate` (exit 0), `web`, and `worker`.
+- [ ] `web`, `worker`, and `migrate` use the same image and differ in `command`.
+- [ ] Running the seed twice creates no duplicate and does not change the admin password.
+- [ ] A deliberately failing migration pushed to `main` stops the deploy while the previous version keeps serving.
+- [ ] Only `web` is reachable from the public internet.
+- [ ] `prisma/migrations/` is committed and `prisma db push` appears in no script.
+
+## 16. Future Work (v2)
+
+| Item | Notes |
+|---|---|
+| Payment gateway and billing | Builds on `UsageEntry`; adds plans and quotas. |
+| Speaker diarization | Adds speaker labels to the transcript and assignees to action items. |
+| Object storage | Replaces the local volume and removes the single-host constraint. |
+| Export | PDF and DOCX for summary, transcript, and action items. |
+| Team workspace | Sharing, membership, and permissions. |
+| Retention cleanup | Scheduled deletion of old audio, work files, expired tokens, and sessions. |
+| Rate limiting | Redis-backed limits for auth and upload. |
+| Note management | Rename and delete notes; delete account. |

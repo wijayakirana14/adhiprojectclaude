@@ -1,0 +1,9 @@
+# Local trial only; never used by Dokploy. Opens web on http://localhost:3300 (this machine only).
+#   docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.local.yml up -d --build
+services:
+  web:
+    ports: ["127.0.0.1:3300:3000"]
+
+networks:
+  dokploy-network:
+    external: false

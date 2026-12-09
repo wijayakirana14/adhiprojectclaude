@@ -1,0 +1,14 @@
+node_modules
+.next
+dist
+out
+data
+.git
+.env
+.env.*
+!.env.example
+.agents
+.claude
+.taste-skill
+*.zip
+*.tsbuildinfo

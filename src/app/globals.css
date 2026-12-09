@@ -1,0 +1,219 @@
+@import "tailwindcss";
+@source not "../../.agents";
+@source not "../../.taste-skill";
+
+/* tasteskill deal (.taste-skill/history.json):
+   kind software · palette swap-pastels · type onest (Onest + JetBrains Mono) · radius soft ·
+   hero triptych · nav-centre · footer-columns · close-type · rhythm surface-pairs · buttons solid · mark arc.
+   One flat pastel is the ground and swaps per chapter; type and the one solid box stay near-black;
+   dark teal is only for the button, links and focus. */
+@theme {
+  --font-sans: var(--font-onest), system-ui, sans-serif;
+  --font-display: var(--font-onest), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* palette (printed by start.mjs; kept as dealt) */
+  --color-ink: #141414;
+  --color-ink-2: #1f2023;
+  --color-muted: #383d4f;
+  --color-subtle: #4a5068;
+  --color-faint: #6b7286;
+  --color-canvas: #c3d7e5;
+  --color-surface: #ffffff;
+  --color-surface-2: #d0e0eb;
+  --color-sunken: #b5cbdb;
+  --color-chip: #e8eff4;
+  --color-line: color-mix(in oklab, #141414 12%, transparent);
+  --color-line-soft: color-mix(in oklab, #141414 7%, transparent);
+  --color-line-strong: color-mix(in oklab, #141414 24%, transparent);
+  --color-dash: color-mix(in oklab, #141414 26%, transparent);
+
+  /* the five pastel fields of swap-pastels */
+  --color-field-sky: #c3d7e5;
+  --color-field-pink: #efd3da;
+  --color-field-sand: #e6dccd;
+  --color-field-sage: #cfd3cb;
+  --color-field-peach: #f9cdbd;
+
+  --color-accent: #0f5257;
+  --color-accent-hover: color-mix(in oklab, #0f5257 86%, #141414);
+  --color-accent-ink: #0f5257;
+  --color-accent-soft: #dbeae9;
+  --color-accent-wash: #edf5f4;
+
+  --color-ok: #1d6b46;
+  --color-ok-ink: #175a3b;
+  --color-ok-soft: #d6eadd;
+  --color-ok-wash: #eef7f1;
+  --color-ok-line: #a6d2b7;
+
+  --color-warn: #8a5300;
+  --color-warn-ink: #5c3700;
+  --color-warn-soft: #f5e3c2;
+  --color-warn-bar: #c98a2a;
+
+  --color-err: #b0281c;
+  --color-err-ink: #861d13;
+  --color-err-pill: #9f251a;
+  --color-err-soft: #f7dbd6;
+  --color-err-wash: #fdf2f0;
+  --color-err-line: #e9b1a8;
+  --color-err-row: #fbf1ef;
+
+  /* the inverse ground (admin) */
+  --color-night: #141414;
+  --color-night-2: #1e1f20;
+  --color-night-line: #2c2e31;
+  --color-night-text: #c3d7e5;
+  --color-night-muted: #808b94;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --shadow-card: 0 1px 0 color-mix(in oklab, #141414 6%, transparent);
+  --shadow-pop: 0 24px 48px -24px color-mix(in oklab, #141414 22%, transparent);
+  --shadow-lift: 0 12px 24px -12px color-mix(in oklab, #141414 10%, transparent);
+
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-enter: enter 520ms var(--ease-enter) both;
+  --animate-rise: rise 700ms var(--ease-enter) both;
+  --animate-spin-slow: spin 0.9s linear infinite;
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes rise {
+    from { transform: translateY(105%); }
+    to { transform: none; }
+  }
+  @keyframes pulse-dot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.7); opacity: 0.6; }
+  }
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-size: 16px;
+  }
+  a { color: var(--color-accent); }
+  a:hover { color: var(--color-accent-hover); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--color-field-peach); color: var(--color-ink); }
+  h1, h2, h3 { text-wrap: balance; }
+  .font-display { letter-spacing: -0.03em; }
+}
+
+/* ---------- motion layer (motion.md numbers) ---------- */
+
+/* Buttons: hover steps 1px up, press sinks 1px below rest and scales .985. */
+@utility btn-motion {
+  transition:
+    background-color 150ms var(--ease-ui),
+    border-color 150ms var(--ease-ui),
+    color 150ms var(--ease-ui),
+    transform 150ms var(--ease-ui);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) { transform: translateY(-1px); }
+  }
+  &:active:not(:disabled) { transform: translateY(1px) scale(0.985); transition-duration: 90ms; }
+}
+
+/* Links: a faint hairline at rest, an ink line draws left to right on hover. */
+@utility link {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--color-line-strong), var(--color-line-strong));
+  background-size: 0% 1px, 100% 1px;
+  background-position: 0 100%, 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 150ms var(--ease-ui), color 150ms var(--ease-ui);
+  &:hover { background-size: 100% 1px, 100% 1px; }
+}
+
+/* Bare links (nav, footer): rest bare, a 1px line draws 4px under the word. */
+@utility link-bare {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 calc(100% - 2px);
+  background-repeat: no-repeat;
+  transition: background-size 150ms var(--ease-ui), color 150ms var(--ease-ui);
+  &:hover { background-size: 100% 1px; }
+}
+
+/* A card with a link lifts 2px and its border darkens a step. */
+@utility card-lift {
+  transition: transform 180ms var(--ease-ui), border-color 180ms var(--ease-ui), box-shadow 180ms var(--ease-ui);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { transform: translateY(-2px); border-color: var(--color-line-strong); box-shadow: var(--shadow-lift); }
+  }
+}
+
+/* The hero entrance: the h1 rises out of its word masks, then the rest fades up 12px, 60ms apart. */
+.enter-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.enter-word > span { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .enter-word > span { animation: var(--animate-rise); animation-delay: calc(var(--w, 0) * 40ms); }
+  .enter-up { animation: var(--animate-enter); animation-delay: calc(380ms + var(--i, 0) * 60ms); }
+}
+
+/* Under reduced motion everything rests and nothing stays hidden. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* The checkbox tick (tech .m-check): fades in as it grows from 70% to full size. */
+.m-check { appearance: none; -webkit-appearance: none; position: relative; display: inline-grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--color-line-strong); background: var(--color-surface);
+  cursor: pointer; transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui); }
+.m-check:hover { border-color: var(--color-ink); }
+.m-check::after { content: ""; width: 12px; height: 12px; opacity: 0; transform: scale(0.7);
+  background: var(--color-surface);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4l2.6 2.6L10 3.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4l2.6 2.6L10 3.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: opacity 160ms var(--ease-ui), transform 160ms var(--ease-ui); }
+.m-check:checked { background: var(--color-accent); border-color: var(--color-accent); }
+.m-check:checked::after { opacity: 1; transform: scale(1); }
+.m-check:disabled { cursor: progress; opacity: 0.7; }
+
+/* Pulses running along a diagram's lines (SMIL); hidden under reduced motion. */
+@media (prefers-reduced-motion: reduce) { .pulse { display: none; } }
+
+/* Rendered Markdown (summary). Raw HTML is never rendered. */
+.prose-note { font-size: 16px; line-height: 1.7; color: var(--color-ink-2); }
+.prose-note > * + * { margin-top: 1rem; }
+.prose-note h1, .prose-note h2, .prose-note h3 {
+  font-family: var(--font-display); font-weight: 500; color: var(--color-ink); line-height: 1.2; letter-spacing: -0.02em;
+}
+.prose-note h1 { font-size: 26px; }
+.prose-note h2 { font-size: 22px; }
+.prose-note h3 { font-size: 18px; }
+.prose-note h2 + *, .prose-note h3 + * { margin-top: 0.5rem; }
+.prose-note * + h2, .prose-note * + h3 { margin-top: 1.75rem; }
+.prose-note ul { list-style: disc; padding-left: 1.25rem; }
+.prose-note ol { list-style: decimal; padding-left: 1.25rem; }
+.prose-note li + li { margin-top: 0.35rem; }
+.prose-note li::marker { color: var(--color-faint); }
+.prose-note strong { font-weight: 500; color: var(--color-ink); }
+.prose-note code { font-family: var(--font-mono); font-size: 0.88em; background: var(--color-chip); padding: 1px 5px; border-radius: 5px; }
+.prose-note blockquote { border-left: 2px solid var(--color-line-strong); padding-left: 1rem; color: var(--color-muted); }
+.prose-note a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-line-strong); }
+.prose-note table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.prose-note th, .prose-note td { border-bottom: 1px solid var(--color-line-soft); padding: 8px 10px; text-align: left; }
+
+/* Markmap canvas */
+.markmap-host svg { width: 100%; height: 100%; display: block; }
+.markmap-host .markmap-foreign { font-family: var(--font-sans); font-size: 15px; color: var(--color-ink-2); }
+.markmap-host .markmap-node > circle { cursor: pointer; }

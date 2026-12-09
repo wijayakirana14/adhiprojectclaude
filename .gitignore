@@ -1,0 +1,18 @@
+node_modules
+.next
+out
+dist
+*.tsbuildinfo
+.env
+.env.local
+.DS_Store
+.taste-skill
+/data
+.env.*
+!.env.example
+
+# Local tooling and design assets, not part of the app
+.agents
+.claude
+skills-lock.json
+*.zip

@@ -1,0 +1,91 @@
+# PRD §13. No service publishes a host port; only `web` joins the proxy network.
+x-app: &app
+  image: ai-notetaker:latest
+  environment: &app-env
+    DATABASE_URL: ${DATABASE_URL}
+    APP_SECRET: ${APP_SECRET}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notetaker
+      POSTGRES_DB: notetaker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notetaker -d notetaker"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    <<: *app
+    build: .
+    restart: "no"
+    command: ["sh", "-c", "npx prisma migrate deploy && node dist/seed.js"]
+    environment:
+      <<: *app-env
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    <<: *app
+    pull_policy: never
+    restart: unless-stopped
+    command: ["npx", "next", "start", "-p", "3000"]
+    environment:
+      <<: *app-env
+      REDIS_URL: ${REDIS_URL}
+      APP_URL: ${APP_URL}
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-104857600}
+    expose: ["3000"]
+    volumes: ["appdata:/data"]
+    networks: [default, dokploy-network]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    <<: *app
+    pull_policy: never
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    stop_grace_period: 60s
+    environment:
+      <<: *app-env
+      REDIS_URL: ${REDIS_URL}
+      APP_URL: ${APP_URL}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+    volumes: ["appdata:/data"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  appdata:
+
+networks:
+  dokploy-network:
+    external: true

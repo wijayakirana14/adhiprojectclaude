@@ -1,0 +1,42 @@
+// Bootstrap and connectivity only (PRD §10). Values are read lazily so `next build` needs none.
+import { DEFAULT_MAX_UPLOAD_SIZE } from "../contracts/api";
+
+export type EnvName = "DATABASE_URL" | "REDIS_URL" | "APP_SECRET" | "APP_URL" | "ADMIN_EMAIL";
+
+export const WEB_ENV: EnvName[] = ["DATABASE_URL", "REDIS_URL", "APP_SECRET", "APP_URL"];
+export const WORKER_ENV: EnvName[] = ["DATABASE_URL", "REDIS_URL", "APP_SECRET", "APP_URL"];
+
+/** Throws an error that names every missing or invalid variable. */
+export function requireEnv(names: EnvName[], service: string): void {
+  const problems: string[] = [];
+  for (const name of names) {
+    const value = process.env[name];
+    if (!value) problems.push(`${name} is missing`);
+    else if (name === "APP_SECRET" && Buffer.byteLength(value) < 32) problems.push("APP_SECRET must be at least 32 bytes");
+    else if (name === "APP_URL" && !URL.canParse(value)) problems.push("APP_URL is not a valid URL");
+  }
+  if (problems.length) throw new Error(`[${service}] invalid environment: ${problems.join(", ")}`);
+}
+
+function required(name: EnvName): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing environment variable ${name}`);
+  return value;
+}
+
+function positiveInt(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
+export const env = {
+  redisUrl: () => required("REDIS_URL"),
+  appSecret: () => required("APP_SECRET"),
+  /** Public origin without a trailing slash. */
+  appUrl: () => required("APP_URL").replace(/\/+$/, ""),
+  appOrigin: () => new URL(required("APP_URL")).origin,
+  maxUploadSize: () => positiveInt(process.env.MAX_UPLOAD_SIZE, DEFAULT_MAX_UPLOAD_SIZE),
+  workerConcurrency: () => positiveInt(process.env.WORKER_CONCURRENCY, 2),
+  /** `/data` in every deployment; overridable for local development only. */
+  dataDir: () => process.env.DATA_DIR || "/data",
+};
