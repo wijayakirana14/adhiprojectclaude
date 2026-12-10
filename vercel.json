@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm ci",
+  "buildCommand": "next build",
+  "build": {
+    "env": {
+      "NEXT_PUBLIC_MOCK_API": "1"
+    }
+  }
+}
