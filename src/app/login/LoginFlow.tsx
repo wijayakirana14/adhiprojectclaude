@@ -2,23 +2,27 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, Mail, MailWarning } from "lucide-react";
 import { api } from "@/lib/api/endpoints";
 import { ApiError, MOCK_API } from "@/lib/api/client";
+import { fill, useLocale } from "@/lib/i18n/locale-provider";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
 import { Spinner } from "@/components/ui/Spinner";
-import { IconMail } from "@/components/ui/Icons";
-import { AuthCard, AuthHeading, IconTile } from "@/components/user/AuthCard";
+import { AuthHeading, AuthLayout } from "@/components/user/AuthLayout";
 import { OtpInput } from "@/components/user/OtpInput";
 
 const COOLDOWN_S = 60;
 type Step = "loading" | "notReady" | "email" | "code";
 
+const clock = (s: number) => `0:${String(s).padStart(2, "0")}`;
+
 export function LoginFlow() {
   const router = useRouter();
+  const { t } = useLocale();
   const [step, setStep] = useState<Step>("loading");
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -36,17 +40,23 @@ export function LoginFlow() {
 
   useEffect(() => {
     if (cooldownUntil <= Date.now()) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, [cooldownUntil]);
 
   const remaining = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
 
   const sendCode = async () => {
+    const clean = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) {
+      setEmailError(t.login.invalidEmail);
+      return;
+    }
+    setEmailError(null);
     setSending(true);
     setSendError(null);
     try {
-      await api.requestLogin(email.trim().toLowerCase());
+      await api.requestLogin(clean);
       setCode("");
       setCodeError(null);
       setCooldownUntil(Date.now() + COOLDOWN_S * 1000);
@@ -54,8 +64,8 @@ export function LoginFlow() {
       setStep("code");
     } catch (e) {
       if (e instanceof ApiError && e.code === "EMAIL_NOT_CONFIGURED") setStep("notReady");
-      else if (e instanceof ApiError && e.code === "RESEND_COOLDOWN") setSendError("Please wait a minute before requesting another code.");
-      else setSendError("We couldn't send the email. Please try again in a moment.");
+      else if (e instanceof ApiError && e.code === "RESEND_COOLDOWN") setSendError(t.login.cooldown);
+      else setSendError(t.login.sendFailed);
     } finally {
       setSending(false);
     }
@@ -72,118 +82,159 @@ export function LoginFlow() {
       } catch (e) {
         if (e instanceof ApiError && e.code === "INVALID_CODE") {
           const left = e.attemptsLeft;
-          setCodeError({
-            kind: "wrong",
-            text: `That code isn't right.${left !== undefined ? ` You have ${left} attempt${left === 1 ? "" : "s"} left.` : ""}`,
-          });
+          const suffix = left === undefined ? "" : ` ${left === 1 ? t.login.attemptLeft : fill(t.login.attemptsLeft, { count: left })}`;
+          setCodeError({ kind: "wrong", text: `${t.login.wrongCode}${suffix}` });
         } else if (e instanceof ApiError && (e.code === "CODE_EXPIRED" || e.status === 410)) {
-          setCodeError({ kind: "expired", text: "This code has expired or was already used. Request a new one to continue." });
+          setCodeError({ kind: "expired", text: t.login.expired });
         } else {
-          setCodeError({ kind: "wrong", text: "Something went wrong. Please try again." });
+          setCodeError({ kind: "wrong", text: t.login.genericError });
         }
         setVerifying(false);
       }
     },
-    [email, router, verifying],
+    [email, router, verifying, t],
   );
 
   const expired = codeError?.kind === "expired";
+  const [hintBefore, hintAfter] = t.login.codeStageHint.split("{email}");
 
   return (
-    <AuthCard footer="Codes expire after 10 minutes and can be used once.">
+    <AuthLayout footer={step === "code" ? t.login.footer : undefined} steps={step === "email" || step === "code" ? { current: step === "email" ? 1 : 2, total: 2 } : undefined}>
       {step === "loading" && (
-        <div className="flex items-center gap-2 py-6 text-sm text-subtle" role="status">
-          <Spinner /> Loading…
+        <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground" role="status">
+          <Spinner /> {t.common.loading}
         </div>
       )}
 
       {step === "notReady" && (
         <div className="flex flex-col gap-4">
-          <IconTile tone="warn">
-            <IconMail size={22} />
-          </IconTile>
-          <AuthHeading title="Sign-in isn't available yet">
-            Email delivery hasn&apos;t been set up for this service, so we can&apos;t send sign-in codes. Please try again later.
-          </AuthHeading>
+          <span className="grid size-10 place-items-center rounded-full bg-processing/10 text-processing-ink">
+            <MailWarning className="size-5" aria-hidden />
+          </span>
+          <AuthHeading title={t.login.notReadyTitle}>{t.login.notReadyHint}</AuthHeading>
         </div>
       )}
 
       {step === "email" && (
         <form
-          className="flex flex-col gap-5"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void sendCode();
           }}
         >
-          <AuthHeading title="Sign in">We&apos;ll email you a sign-in link and a 6-digit code. No password needed.</AuthHeading>
-          {sendError && <Alert>{sendError}</Alert>}
-          <Field id="email" label="Email">
-            <Input
-              id="email"
-              type="email"
-              size="lg"
-              required
-              autoComplete="email"
-              autoFocus
-              placeholder="you@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </Field>
-          <Button type="submit" size="lg" block loading={sending}>
-            {sending ? "Sending…" : "Send code"}
+          <AuthHeading title={t.login.emailStageTitle}>{t.login.emailStageHint}</AuthHeading>
+
+          {sendError && <Alert className="mt-5">{sendError}</Alert>}
+
+          <div className="mt-6">
+            <label htmlFor="email" className="text-sm font-medium text-ink">
+              {t.login.emailLabel}
+            </label>
+            <div className="relative mt-1.5">
+              <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <input
+                id="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoFocus
+                placeholder={t.login.emailPlaceholder}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailError) setEmailError(null);
+                }}
+                aria-invalid={!!emailError}
+                aria-describedby={emailError ? "email-error" : undefined}
+                className="h-10 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground/70 focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/20 aria-[invalid=true]:border-danger"
+              />
+            </div>
+            {emailError && (
+              <p id="email-error" className="mt-1.5 text-[13px] text-danger">
+                {emailError}
+              </p>
+            )}
+          </div>
+
+          <Button type="submit" size="lg" block className="mt-5" loading={sending}>
+            {sending ? (
+              t.login.sending
+            ) : (
+              <>
+                {t.login.sendCode} <ArrowRight className="size-4" aria-hidden />
+              </>
+            )}
           </Button>
         </form>
       )}
 
       {step === "code" && (
         <form
-          className="flex flex-col gap-5"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void verify(code);
           }}
         >
-          <AuthHeading title="Check your email">
-            We sent a sign-in link and a 6-digit code to <strong className="font-medium text-ink">{email}</strong>. Click the link,
-            or enter the code below.
+          <AuthHeading title={t.login.codeStageTitle}>
+            {hintBefore}
+            <strong className="font-medium text-ink">{email.trim().toLowerCase()}</strong>
+            {hintAfter}
           </AuthHeading>
-          {MOCK_API && <p className="-mt-2 text-[13px] text-subtle">Demo mode: the code is 123456.</p>}
-          {codeError && <Alert icon={false}>{codeError.text}</Alert>}
-          <OtpInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={codeError?.kind === "wrong"} disabled={expired || verifying} />
+
+          <button
+            type="button"
+            onClick={() => {
+              setStep("email");
+              setCode("");
+              setCodeError(null);
+            }}
+            className="mt-1 inline-flex min-h-8 items-center gap-1 text-[13px] font-medium text-accent underline-offset-4 hover:underline"
+          >
+            <ArrowLeft className="size-3" aria-hidden /> {t.login.changeEmail}
+          </button>
+
+          {MOCK_API && <p className="mt-3 rounded-md border border-accent/25 bg-accent-soft/60 px-3 py-2 text-[12px] text-ink/80">{t.login.demoHint}</p>}
+
+          <div className="mt-5">
+            <OtpInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={codeError?.kind === "wrong"} disabled={expired || verifying} />
+          </div>
+
+          {codeError && (
+            <Alert className="mt-3" icon={false}>
+              {codeError.text}
+            </Alert>
+          )}
+
           {expired ? (
-            <Button size="lg" block loading={sending} disabled={remaining > 0} onClick={() => void sendCode()}>
-              {remaining > 0 ? `Request new code in 0:${String(remaining).padStart(2, "0")}` : "Request new code"}
+            <Button size="lg" block className="mt-5" loading={sending} disabled={remaining > 0} onClick={() => void sendCode()}>
+              {remaining > 0 ? fill(t.login.requestNewIn, { time: clock(remaining) }) : t.login.requestNew}
             </Button>
           ) : (
-            <Button type="submit" size="lg" block loading={verifying} disabled={code.length !== 6}>
-              {verifying ? "Signing in…" : "Sign in"}
+            <Button type="submit" size="lg" block className="mt-5" loading={verifying} disabled={code.length !== 6}>
+              {verifying ? t.login.signingIn : t.login.signIn}
             </Button>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <button
-              type="button"
-              disabled={remaining > 0 || sending}
-              onClick={() => void sendCode()}
-              className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-accent hover:text-accent-hover disabled:cursor-default disabled:font-normal disabled:text-subtle"
-            >
-              {remaining > 0 ? `Resend code in 0:${String(remaining).padStart(2, "0")}` : "Resend code"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStep("email");
-                setCode("");
-                setCodeError(null);
-              }}
-              className="min-h-11 cursor-pointer py-2.5 font-medium text-accent hover:text-accent-hover"
-            >
-              Use a different email
-            </button>
-          </div>
+
+          {!expired && (
+            <p className="mt-4 flex items-center justify-end text-[12px] text-muted-foreground">
+              {remaining > 0 ? (
+                <span className="tabular">{fill(t.login.resendIn, { time: clock(remaining) })}</span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={sending}
+                  className="min-h-8 font-medium text-accent underline-offset-4 hover:underline disabled:opacity-60"
+                  onClick={() => void sendCode()}
+                >
+                  {t.login.resend}
+                </button>
+              )}
+            </p>
+          )}
         </form>
       )}
-    </AuthCard>
+    </AuthLayout>
   );
 }

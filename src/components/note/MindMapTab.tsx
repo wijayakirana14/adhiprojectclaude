@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Card } from "@/components/ui/Card";
-import { IconFit, IconMinus, IconPlus } from "@/components/ui/Icons";
+import { Maximize2, Minus, MousePointer2, Network, Plus } from "lucide-react";
+import { useLocale } from "@/lib/i18n/locale-provider";
 import { Spinner } from "@/components/ui/Spinner";
 
-// Branch colours: deep tones that sit with the swap-pastels fields; no violet.
-const PALETTE = ["#0F5257", "#B4532A", "#5F6B2E", "#A8445E", "#2F5D86", "#8A6A2F"];
+// Mid-tone branch colours from the Teal Treasury palette: readable on cream and on dark teal.
+const PALETTE = ["#3f7d74", "#a8842f", "#a65a4c", "#5f7f4a", "#5d7590", "#8a7a3e"];
+const ROOT = "#898447";
 
 /** Markmap renders node labels as HTML, so any raw tag in model output is escaped
  *  to inert text before transformation (PRD §12). */
@@ -17,11 +18,13 @@ function neutralizeHtml(md: string): string {
 type MarkmapInstance = { fit: () => Promise<void> | void; rescale: (scale: number) => Promise<void> | void; destroy: () => void };
 
 export function MindMapTab({ markdown }: { markdown: string }) {
+  const { t } = useLocale();
   const svgRef = useRef<SVGSVGElement>(null);
   const mmRef = useRef<MarkmapInstance | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
+    if (!markdown.trim()) return;
     let cancelled = false;
     (async () => {
       try {
@@ -40,7 +43,7 @@ export function MindMapTab({ markdown }: { markdown: string }) {
             autoFit: false,
             color: (node: { state?: { path?: string } }) => {
               const parts = node.state?.path?.split(".") ?? [];
-              if (parts.length <= 1) return "#17181C";
+              if (parts.length <= 1) return ROOT;
               return PALETTE[Number(parts[1]) % PALETTE.length] ?? PALETTE[0]!;
             },
           },
@@ -60,47 +63,59 @@ export function MindMapTab({ markdown }: { markdown: string }) {
     };
   }, [markdown]);
 
-  const ctrl =
-    "flex size-10 cursor-pointer items-center justify-center rounded-lg text-ink transition-colors hover:bg-chip active:scale-95 disabled:opacity-40";
-
   if (!markdown.trim()) {
     return (
-      <Card className="px-6 py-12 text-center text-[15px] text-subtle">No mind map was generated for this recording.</Card>
+      <div className="mx-auto flex w-full max-w-[760px] flex-col items-center px-5 py-20 text-center">
+        <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
+          <Network className="size-5" aria-hidden />
+        </span>
+        <p className="mt-3 max-w-[320px] text-sm leading-relaxed text-muted-foreground">{t.mindMap.empty}</p>
+      </div>
     );
   }
 
+  const ctrl = "grid size-8 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40";
+
   return (
-    <Card className="relative overflow-hidden">
-      <div className="absolute right-3 top-3 z-10 flex gap-1 rounded-[8px] border border-line bg-surface p-1 shadow-sm" role="toolbar" aria-label="Mind map controls">
-        <button type="button" aria-label="Zoom in" className={ctrl} disabled={status !== "ready"} onClick={() => void mmRef.current?.rescale(1.25)}>
-          <IconPlus />
+    <div
+      className="relative h-[calc(100dvh-210px)] min-h-[480px] w-full overflow-hidden bg-sidebar/40"
+      style={{ backgroundImage: "radial-gradient(circle, var(--border) 1px, transparent 1px)", backgroundSize: "20px 20px" }}
+    >
+      <div className="markmap-host h-full w-full">
+        <svg ref={svgRef} role="img" aria-label={t.mindMap.label} />
+      </div>
+
+      <div
+        role="toolbar"
+        aria-label={t.mindMap.controls}
+        className="absolute bottom-4 left-4 flex items-center gap-1 rounded-md border border-border bg-background px-1 py-1 shadow-[0_1px_2px_rgba(0,0,0,.04)]"
+      >
+        <button type="button" aria-label={t.mindMap.zoomOut} className={ctrl} disabled={status !== "ready"} onClick={() => void mmRef.current?.rescale(0.8)}>
+          <Minus className="size-3.5" />
         </button>
-        <button type="button" aria-label="Zoom out" className={ctrl} disabled={status !== "ready"} onClick={() => void mmRef.current?.rescale(0.8)}>
-          <IconMinus />
+        <button type="button" aria-label={t.mindMap.zoomIn} className={ctrl} disabled={status !== "ready"} onClick={() => void mmRef.current?.rescale(1.25)}>
+          <Plus className="size-3.5" />
         </button>
-        <button type="button" aria-label="Fit to screen" className={ctrl} disabled={status !== "ready"} onClick={() => void mmRef.current?.fit()}>
-          <IconFit />
+        <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+        <button type="button" aria-label={t.mindMap.fit} title={t.mindMap.fit} className={ctrl} disabled={status !== "ready"} onClick={() => void mmRef.current?.fit()}>
+          <Maximize2 className="size-3.5" />
         </button>
       </div>
 
-      <div className="markmap-host h-[60vh] min-h-[420px] w-full sm:h-[560px]">
-        <svg ref={svgRef} role="img" aria-label="Interactive mind map of the meeting" />
-      </div>
+      <p className="pointer-events-none absolute bottom-5 right-4 hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
+        <MousePointer2 className="size-3" aria-hidden /> {t.mindMap.hint}
+      </p>
 
       {status === "loading" && (
-        <div className="absolute inset-0 flex items-center justify-center gap-2 bg-surface text-sm text-subtle" role="status">
-          <Spinner /> Drawing mind map…
+        <div className="absolute inset-0 flex items-center justify-center gap-2 bg-background text-sm text-muted-foreground" role="status">
+          <Spinner /> {t.mindMap.drawing}
         </div>
       )}
       {status === "error" && (
-        <div className="absolute inset-0 flex items-center justify-center bg-surface px-6 text-center text-sm text-err-pill" role="alert">
-          The mind map couldn&apos;t be drawn. The other tabs still have everything.
+        <div className="absolute inset-0 flex items-center justify-center bg-background px-6 text-center text-sm text-danger" role="alert">
+          {t.mindMap.error}
         </div>
       )}
-
-      <p className="border-t border-line px-4 py-2.5 text-[13px] text-subtle sm:px-5">
-        Drag to pan, scroll or pinch to zoom, and click a node&apos;s dot to collapse or expand it.
-      </p>
-    </Card>
+    </div>
   );
 }

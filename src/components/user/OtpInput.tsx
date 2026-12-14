@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { cx } from "@/components/ui/cx";
+import { cn } from "@/lib/utils";
+import { fill, useLocale } from "@/lib/i18n/locale-provider";
 
 export function OtpInput({
   value,
@@ -16,20 +17,25 @@ export function OtpInput({
   invalid?: boolean;
   disabled?: boolean;
 }) {
+  const { t } = useLocale();
   const refs = useRef<Array<HTMLInputElement | null>>([]);
+  // Focus moves before React re-renders, so onFocus must read the latest value, not the render-time prop.
+  const latest = useRef(value);
+  latest.current = value;
   const digits = Array.from({ length: 6 }, (_, i) => value[i] ?? "");
 
   const commit = (next: string, focus: number) => {
     const clean = next.replace(/\D/g, "").slice(0, 6);
+    latest.current = clean;
     onChange(clean);
     refs.current[Math.min(focus, 5)]?.focus();
     if (clean.length === 6) onComplete?.(clean);
   };
 
   return (
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={disabled}>
-      <legend className="mb-2 p-0 text-sm font-medium">6-digit code</legend>
-      <div className="grid grid-cols-6 gap-2">
+    <fieldset className="m-0 border-0 p-0" disabled={disabled}>
+      <legend className="p-0 text-sm font-medium text-ink">{t.login.codeLabel}</legend>
+      <div className="mt-2 flex gap-2">
         {digits.map((d, i) => (
           <input
             key={i}
@@ -39,13 +45,14 @@ export function OtpInput({
             type="text"
             inputMode="numeric"
             autoComplete={i === 0 ? "one-time-code" : "off"}
+            autoFocus={i === 0}
             maxLength={6}
-            aria-label={`Digit ${i + 1} of 6`}
+            aria-label={fill(t.login.digit, { index: i + 1 })}
             aria-invalid={invalid || undefined}
             value={d}
             onFocus={(e) => {
               // Keep the code contiguous: never let focus land past the first empty box.
-              if (i > value.length) refs.current[value.length]?.focus();
+              if (i > latest.current.length) refs.current[latest.current.length]?.focus();
               else e.currentTarget.select();
             }}
             onChange={(e) => {
@@ -64,11 +71,11 @@ export function OtpInput({
               } else if (e.key === "ArrowLeft" && i > 0) refs.current[i - 1]?.focus();
               else if (e.key === "ArrowRight" && i < 5) refs.current[i + 1]?.focus();
             }}
-            className={cx(
-              "h-14 w-full min-w-0 rounded-[8px] border-[1.5px] bg-surface text-center font-display text-2xl font-medium text-ink",
-              "transition-[border-color,box-shadow] duration-150 focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/15",
-              "disabled:bg-chip",
-              invalid ? "border-err" : "border-line-strong",
+            className={cn(
+              "tabular h-11 w-full min-w-0 rounded-md border bg-background text-center text-base text-ink",
+              "transition-[border-color,box-shadow] duration-150 focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/20",
+              "disabled:bg-muted disabled:text-muted-foreground",
+              invalid ? "border-danger" : "border-border",
             )}
           />
         ))}

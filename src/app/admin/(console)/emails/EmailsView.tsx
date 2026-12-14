@@ -115,7 +115,7 @@ export function EmailsView() {
                   </Td>
                   <Td>{TYPE_LABEL[r.type]}</Td>
                   <Td>{r.toEmail}</Td>
-                  <Td className={`font-mono text-[13px] ${r.status === "FAILED" ? "text-err-pill" : "text-muted"}`}>
+                  <Td className={`font-mono text-[13px] ${r.status === "FAILED" ? "text-err-pill" : "text-muted-foreground"}`}>
                     {r.status === "FAILED" ? (r.errorMessage ?? "Unknown error") : r.providerMessageId ? <span title={r.providerMessageId}>{shortId(r.providerMessageId)}</span> : "—"}
                   </Td>
                   <Td className="whitespace-nowrap text-subtle">{formatStamp(r.createdAt)}</Td>

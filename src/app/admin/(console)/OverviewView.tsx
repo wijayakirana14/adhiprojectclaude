@@ -39,7 +39,7 @@ export function OverviewView() {
   const v = (n: number | undefined) => (queueDown || n === undefined ? "—" : String(n));
   const cards = [
     { label: "Waiting", value: v(health?.waiting), note: "In the pipeline queue", color: "text-ink" },
-    { label: "Active", value: v(health?.active), note: "Being processed now", color: "text-accent-ink" },
+    { label: "Active", value: v(health?.active), note: "Being processed now", color: "text-primary" },
     { label: "Delayed", value: v(health?.delayed), note: "Waiting to retry", color: "text-warn" },
     { label: "Failed", value: health ? String(health.failed) : "—", note: "All time, from the database", color: "text-err-pill" },
   ];
@@ -58,9 +58,9 @@ export function OverviewView() {
 
       <section aria-label="Queue health" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {cards.map((c) => (
-          <div key={c.label} className="flex flex-col gap-2 rounded-[20px] border border-line bg-surface px-4 py-4 sm:px-5">
+          <div key={c.label} className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-4 py-4 sm:px-5">
             <span className="text-[13px] font-medium text-subtle">{c.label}</span>
-            <span className={cx("font-display text-[30px] font-medium tabular-nums sm:text-[34px]", c.color)}>{c.value}</span>
+            <span className={cx("tabular text-[26px] font-medium text-ink sm:text-[30px]", c.color)}>{c.value}</span>
             <span className="text-[13px] text-subtle">{c.note}</span>
           </div>
         ))}

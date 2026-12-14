@@ -2,218 +2,514 @@
 @source not "../../.agents";
 @source not "../../.taste-skill";
 
-/* tasteskill deal (.taste-skill/history.json):
-   kind software · palette swap-pastels · type onest (Onest + JetBrains Mono) · radius soft ·
-   hero triptych · nav-centre · footer-columns · close-type · rhythm surface-pairs · buttons solid · mark arc.
-   One flat pastel is the ground and swaps per chapter; type and the one solid box stay near-black;
-   dark teal is only for the button, links and focus. */
-@theme {
-  --font-sans: var(--font-onest), system-ui, sans-serif;
-  --font-display: var(--font-onest), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, monospace;
+@custom-variant dark (&:where(.dark, .dark *));
 
-  /* palette (printed by start.mjs; kept as dealt) */
-  --color-ink: #141414;
-  --color-ink-2: #1f2023;
-  --color-muted: #383d4f;
-  --color-subtle: #4a5068;
-  --color-faint: #6b7286;
-  --color-canvas: #c3d7e5;
-  --color-surface: #ffffff;
-  --color-surface-2: #d0e0eb;
-  --color-sunken: #b5cbdb;
-  --color-chip: #e8eff4;
-  --color-line: color-mix(in oklab, #141414 12%, transparent);
-  --color-line-soft: color-mix(in oklab, #141414 7%, transparent);
-  --color-line-strong: color-mix(in oklab, #141414 24%, transparent);
-  --color-dash: color-mix(in oklab, #141414 26%, transparent);
+/* ---------------------------------------------------------------
+   Tokens: "Teal Treasury" (from the recordcraft-main design)
+   cream paper, deep teal ink, olive gold accent. Light is the default,
+   dark is optional (next-themes toggles the .dark class on <html>).
+   --------------------------------------------------------------- */
+:root {
+  --background: #f5f3eb;
+  --sidebar: #f0ede2;
+  --surface: #ffffff;
+  --foreground: #303b35;
+  --ink: #163c3a;
+  --muted: #ebe8dc;
+  --muted-foreground: #6b7770;
+  --border: #ddd9c9;
+  --rule: #e5e1d3;
+  --primary: #163c3a;
+  --primary-foreground: #f7f5ec;
+  --primary-soft: #e7ebe2;
+  --accent: #898447;
+  --accent-soft: #efeddd;
+  --processing: #a8842f;
+  --processing-ink: #7a5d17;
+  --success: #2f7d57;
+  --success-soft: #e3efe7;
+  --danger: #a44a3f;
+  --danger-soft: #f6e7e2;
+  --deep: #10302f;
+  --deep-2: #17403e;
+  --deep-line: #24504d;
+  --deep-ink: #edf0e7;
+  --deep-muted: #93a8a0;
+  --shadow-soft: 0 1px 2px rgba(22, 60, 58, 0.05), 0 18px 40px -28px rgba(22, 60, 58, 0.28);
+  color-scheme: light;
+}
 
-  /* the five pastel fields of swap-pastels */
-  --color-field-sky: #c3d7e5;
-  --color-field-pink: #efd3da;
-  --color-field-sand: #e6dccd;
-  --color-field-sage: #cfd3cb;
-  --color-field-peach: #f9cdbd;
+.dark {
+  --background: #0b1715;
+  --sidebar: #102320;
+  --surface: #16302b;
+  --foreground: #f5f3eb;
+  --ink: #f5f3eb;
+  --muted: #1b2d2a;
+  --muted-foreground: #a6b6ae;
+  --border: #29413c;
+  --rule: #29413c;
+  --primary: #b4a66b;
+  --primary-foreground: #0b1715;
+  --primary-soft: #1c3330;
+  --accent: #b4a66b;
+  --accent-soft: #23302a;
+  --processing: #d7a94a;
+  --processing-ink: #e3bd6c;
+  --success: #4fae80;
+  --success-soft: #17332a;
+  --danger: #e08a7d;
+  --danger-soft: #33201d;
+  --deep: #0a1615;
+  --deep-2: #12302c;
+  --deep-line: #1f3d39;
+  --deep-ink: #edf0e7;
+  --deep-muted: #8fa39b;
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -28px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
 
-  --color-accent: #0f5257;
-  --color-accent-hover: color-mix(in oklab, #0f5257 86%, #141414);
-  --color-accent-ink: #0f5257;
-  --color-accent-soft: #dbeae9;
-  --color-accent-wash: #edf5f4;
+@theme inline {
+  --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-rule: var(--rule);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-ring: var(--accent);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-processing: var(--processing);
+  --color-processing-ink: var(--processing-ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-deep: var(--deep);
+  --color-deep-2: var(--deep-2);
+  --color-deep-line: var(--deep-line);
+  --color-deep-ink: var(--deep-ink);
+  --color-deep-muted: var(--deep-muted);
 
-  --color-ok: #1d6b46;
-  --color-ok-ink: #175a3b;
-  --color-ok-soft: #d6eadd;
-  --color-ok-wash: #eef7f1;
-  --color-ok-line: #a6d2b7;
+  /* Legacy names still used by the admin console, mapped onto the new palette. */
+  --color-ink-2: var(--foreground);
+  --color-subtle: var(--muted-foreground);
+  --color-faint: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
+  --color-canvas: var(--background);
+  --color-surface-2: var(--sidebar);
+  --color-chip: var(--muted);
+  --color-line: var(--border);
+  --color-line-soft: var(--rule);
+  --color-line-strong: color-mix(in srgb, var(--ink) 22%, var(--border));
+  --color-dash: color-mix(in srgb, var(--ink) 25%, var(--border));
+  --color-ok: var(--success);
+  --color-ok-ink: var(--success);
+  --color-ok-soft: var(--success-soft);
+  --color-ok-wash: var(--success-soft);
+  --color-ok-line: color-mix(in srgb, var(--success) 35%, transparent);
+  --color-warn: var(--processing);
+  --color-warn-ink: var(--processing-ink);
+  --color-warn-soft: color-mix(in srgb, var(--processing) 16%, var(--surface));
+  --color-warn-bar: var(--processing);
+  --color-err: var(--danger);
+  --color-err-ink: var(--danger);
+  --color-err-pill: var(--danger);
+  --color-err-soft: var(--danger-soft);
+  --color-err-wash: var(--danger-soft);
+  --color-err-line: color-mix(in srgb, var(--danger) 40%, transparent);
+  --color-err-row: color-mix(in srgb, var(--danger-soft) 55%, var(--surface));
+  --color-night: var(--deep);
+  --color-night-2: var(--deep-2);
+  --color-night-line: var(--deep-line);
+  --color-night-text: var(--deep-ink);
+  --color-night-muted: var(--deep-muted);
 
-  --color-warn: #8a5300;
-  --color-warn-ink: #5c3700;
-  --color-warn-soft: #f5e3c2;
-  --color-warn-bar: #c98a2a;
-
-  --color-err: #b0281c;
-  --color-err-ink: #861d13;
-  --color-err-pill: #9f251a;
-  --color-err-soft: #f7dbd6;
-  --color-err-wash: #fdf2f0;
-  --color-err-line: #e9b1a8;
-  --color-err-row: #fbf1ef;
-
-  /* the inverse ground (admin) */
-  --color-night: #141414;
-  --color-night-2: #1e1f20;
-  --color-night-line: #2c2e31;
-  --color-night-text: #c3d7e5;
-  --color-night-muted: #808b94;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 
-  --shadow-card: 0 1px 0 color-mix(in oklab, #141414 6%, transparent);
-  --shadow-pop: 0 24px 48px -24px color-mix(in oklab, #141414 22%, transparent);
-  --shadow-lift: 0 12px 24px -12px color-mix(in oklab, #141414 10%, transparent);
+  --shadow-soft: var(--shadow-soft);
 
-  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --animate-enter: enter 520ms var(--ease-enter) both;
-  --animate-rise: rise 700ms var(--ease-enter) both;
   --animate-spin-slow: spin 0.9s linear infinite;
-  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
-
-  @keyframes enter {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes rise {
-    from { transform: translateY(105%); }
-    to { transform: none; }
-  }
-  @keyframes pulse-dot {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(0.7); opacity: 0.6; }
-  }
+  --animate-pulse-dot: rc-pulse 1.6s ease-in-out infinite;
+  --animate-enter: rc-fade 320ms ease-out both;
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    @apply bg-canvas text-ink font-sans antialiased;
-    font-size: 16px;
+  * {
+    border-color: var(--border);
   }
-  a { color: var(--color-accent); }
-  a:hover { color: var(--color-accent-hover); }
-  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
-  ::selection { background: var(--color-field-peach); color: var(--color-ink); }
-  h1, h2, h3 { text-wrap: balance; }
-  .font-display { letter-spacing: -0.03em; }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    letter-spacing: -0.006em;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
 }
 
-/* ---------- motion layer (motion.md numbers) ---------- */
+@utility tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
 
-/* Buttons: hover steps 1px up, press sinks 1px below rest and scales .985. */
+@utility scroll-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Kept for the admin console. */
 @utility btn-motion {
   transition:
-    background-color 150ms var(--ease-ui),
-    border-color 150ms var(--ease-ui),
-    color 150ms var(--ease-ui),
-    transform 150ms var(--ease-ui);
-  @media (hover: hover) and (pointer: fine) {
-    &:hover:not(:disabled) { transform: translateY(-1px); }
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    filter 150ms ease;
+}
+
+/* ---- landing helpers ---- */
+@utility wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+.display-1 {
+  font-size: clamp(42px, 6.6vw, 88px);
+  line-height: 0.98;
+  letter-spacing: -0.042em;
+  font-weight: 400;
+}
+
+.display-2 {
+  font-size: clamp(30px, 4.2vw, 50px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  font-weight: 400;
+}
+
+.display-3 {
+  font-size: clamp(22px, 2.4vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.gold {
+  color: var(--accent);
+}
+
+/* accent on the dark teal blocks needs a lighter olive */
+.on-deep .gold {
+  color: #c8c184;
+}
+.on-deep .eyebrow {
+  color: var(--deep-muted);
+}
+
+/* faint blueprint grid behind the hero */
+.grid-field {
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center -1px;
+  -webkit-mask-image: radial-gradient(ellipse 62% 68% at 50% 0%, #000 28%, transparent 74%);
+  mask-image: radial-gradient(ellipse 62% 68% at 50% 0%, #000 28%, transparent 74%);
+  opacity: 0.6;
+}
+
+@keyframes rc-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
-  &:active:not(:disabled) { transform: translateY(1px) scale(0.985); transition-duration: 90ms; }
-}
-
-/* Links: a faint hairline at rest, an ink line draws left to right on hover. */
-@utility link {
-  text-decoration: none;
-  background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--color-line-strong), var(--color-line-strong));
-  background-size: 0% 1px, 100% 1px;
-  background-position: 0 100%, 0 100%;
-  background-repeat: no-repeat;
-  padding-bottom: 2px;
-  transition: background-size 150ms var(--ease-ui), color 150ms var(--ease-ui);
-  &:hover { background-size: 100% 1px, 100% 1px; }
-}
-
-/* Bare links (nav, footer): rest bare, a 1px line draws 4px under the word. */
-@utility link-bare {
-  text-decoration: none;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-position: 0 calc(100% - 2px);
-  background-repeat: no-repeat;
-  transition: background-size 150ms var(--ease-ui), color 150ms var(--ease-ui);
-  &:hover { background-size: 100% 1px; }
-}
-
-/* A card with a link lifts 2px and its border darkens a step. */
-@utility card-lift {
-  transition: transform 180ms var(--ease-ui), border-color 180ms var(--ease-ui), box-shadow 180ms var(--ease-ui);
-  @media (hover: hover) and (pointer: fine) {
-    &:hover { transform: translateY(-2px); border-color: var(--color-line-strong); box-shadow: var(--shadow-lift); }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.94);
   }
 }
 
-/* The hero entrance: the h1 rises out of its word masks, then the rest fades up 12px, 60ms apart. */
-.enter-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
-.enter-word > span { display: inline-block; }
-@media (prefers-reduced-motion: no-preference) {
-  .enter-word > span { animation: var(--animate-rise); animation-delay: calc(var(--w, 0) * 40ms); }
-  .enter-up { animation: var(--animate-enter); animation-delay: calc(380ms + var(--i, 0) * 60ms); }
-}
-
-/* Under reduced motion everything rests and nothing stays hidden. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+@keyframes rc-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
   }
 }
 
-/* The checkbox tick (tech .m-check): fades in as it grows from 70% to full size. */
-.m-check { appearance: none; -webkit-appearance: none; position: relative; display: inline-grid; place-items: center;
-  width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--color-line-strong); background: var(--color-surface);
-  cursor: pointer; transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui); }
-.m-check:hover { border-color: var(--color-ink); }
-.m-check::after { content: ""; width: 12px; height: 12px; opacity: 0; transform: scale(0.7);
-  background: var(--color-surface);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4l2.6 2.6L10 3.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4l2.6 2.6L10 3.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  transition: opacity 160ms var(--ease-ui), transform 160ms var(--ease-ui); }
-.m-check:checked { background: var(--color-accent); border-color: var(--color-accent); }
-.m-check:checked::after { opacity: 1; transform: scale(1); }
-.m-check:disabled { cursor: progress; opacity: 0.7; }
-
-/* Pulses running along a diagram's lines (SMIL); hidden under reduced motion. */
-@media (prefers-reduced-motion: reduce) { .pulse { display: none; } }
-
-/* Rendered Markdown (summary). Raw HTML is never rendered. */
-.prose-note { font-size: 16px; line-height: 1.7; color: var(--color-ink-2); }
-.prose-note > * + * { margin-top: 1rem; }
-.prose-note h1, .prose-note h2, .prose-note h3 {
-  font-family: var(--font-display); font-weight: 500; color: var(--color-ink); line-height: 1.2; letter-spacing: -0.02em;
+@keyframes rc-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-.prose-note h1 { font-size: 26px; }
-.prose-note h2 { font-size: 22px; }
-.prose-note h3 { font-size: 18px; }
-.prose-note h2 + *, .prose-note h3 + * { margin-top: 0.5rem; }
-.prose-note * + h2, .prose-note * + h3 { margin-top: 1.75rem; }
-.prose-note ul { list-style: disc; padding-left: 1.25rem; }
-.prose-note ol { list-style: decimal; padding-left: 1.25rem; }
-.prose-note li + li { margin-top: 0.35rem; }
-.prose-note li::marker { color: var(--color-faint); }
-.prose-note strong { font-weight: 500; color: var(--color-ink); }
-.prose-note code { font-family: var(--font-mono); font-size: 0.88em; background: var(--color-chip); padding: 1px 5px; border-radius: 5px; }
-.prose-note blockquote { border-left: 2px solid var(--color-line-strong); padding-left: 1rem; color: var(--color-muted); }
-.prose-note a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-line-strong); }
-.prose-note table { width: 100%; border-collapse: collapse; font-size: 15px; }
-.prose-note th, .prose-note td { border-bottom: 1px solid var(--color-line-soft); padding: 8px 10px; text-align: left; }
+
+.pulse-dot {
+  animation: rc-pulse 1.6s ease-in-out infinite;
+}
+
+.ring-pulse {
+  animation: rc-ring 1.8s ease-out infinite;
+}
+
+.panel-in {
+  animation: rc-fade 180ms ease-out both;
+}
+
+mark {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+mark.is-current {
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: 1px solid var(--accent);
+}
+
+/* Checkbox used by action items (admin forms too). */
+.m-check {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border);
+  background: var(--background);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+.m-check:hover {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+}
+.m-check::after {
+  content: "";
+  width: 11px;
+  height: 11px;
+  opacity: 0;
+  transform: scale(0.7);
+  background: var(--primary-foreground);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4l2.6 2.6L10 3.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4l2.6 2.6L10 3.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+.m-check:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.m-check:checked::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.m-check:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Rendered Markdown (summary). Raw HTML is never rendered (PRD §12). */
+.prose-note {
+  font-size: 15px;
+  line-height: 1.75;
+  color: color-mix(in srgb, var(--foreground) 92%, transparent);
+}
+.prose-note > * + * {
+  margin-top: 0.9rem;
+}
+.prose-note h1,
+.prose-note h2,
+.prose-note h3 {
+  color: var(--ink);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.prose-note h1 {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.prose-note h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.prose-note h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.prose-note h2 + *,
+.prose-note h3 + * {
+  margin-top: 0.6rem;
+}
+.prose-note * + h2,
+.prose-note * + h3 {
+  margin-top: 2rem;
+}
+.prose-note ul {
+  list-style: none;
+  padding-left: 0;
+}
+.prose-note ul > li {
+  position: relative;
+  padding-left: 1.1rem;
+}
+.prose-note ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.72em;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.prose-note ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.prose-note ol > li::marker {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+.prose-note li + li {
+  margin-top: 0.45rem;
+}
+.prose-note strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.prose-note code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--muted);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.prose-note blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 1rem;
+  color: var(--muted-foreground);
+}
+.prose-note a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--accent);
+}
+.prose-note table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.prose-note th,
+.prose-note td {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 10px;
+  text-align: left;
+}
+.prose-note hr {
+  border-color: var(--border);
+}
 
 /* Markmap canvas */
-.markmap-host svg { width: 100%; height: 100%; display: block; }
-.markmap-host .markmap-foreign { font-family: var(--font-sans); font-size: 15px; color: var(--color-ink-2); }
-.markmap-host .markmap-node > circle { cursor: pointer; }
+.markmap-host svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.markmap-host .markmap-foreign {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--foreground);
+}
+.markmap-host .markmap-node > circle {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

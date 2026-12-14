@@ -77,7 +77,7 @@ export function EmailForm({ stored, onSaved }: { stored: EmailConfigView | null;
   };
 
   return (
-    <section aria-labelledby="resend" className="flex max-w-[840px] flex-col gap-[22px] rounded-[20px] border border-line bg-surface p-5 sm:p-7">
+    <section aria-labelledby="resend" className="flex max-w-[840px] flex-col gap-[22px] rounded-xl border border-line bg-surface p-5 sm:p-7">
       <form onSubmit={save} noValidate className="flex flex-col gap-[22px]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">

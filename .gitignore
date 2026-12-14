@@ -16,3 +16,4 @@ dist
 .claude
 skills-lock.json
 *.zip
+.vercel

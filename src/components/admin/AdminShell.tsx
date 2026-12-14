@@ -24,8 +24,8 @@ function Brand() {
   return (
     <div className="flex items-center gap-2.5 px-2">
       <LogoMark size={26} inverted />
-      <span className="font-display text-base font-medium text-white">RecordCraft</span>
-      <span className="rounded-[5px] border border-muted px-1.5 py-0.5 text-[11px] font-medium text-night-text">Admin</span>
+      <span className="text-[15px] font-semibold tracking-[-0.02em] text-white">RecordCraft</span>
+      <span className="rounded-[5px] border border-deep-muted px-1.5 py-0.5 text-[11px] font-medium text-night-text">Admin</span>
     </div>
   );
 }
@@ -130,7 +130,7 @@ export function PageHead({ title, children, aside }: { title: string; children?:
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1.5">
       <div className="flex max-w-[840px] flex-col gap-1.5">
-        <h1 className="font-display text-[26px] font-medium sm:text-[30px]">{title}</h1>
+        <h1 className="text-[22px] font-medium tracking-[-0.025em] text-ink sm:text-[26px]">{title}</h1>
         {children && <p className="text-sm leading-normal text-subtle">{children}</p>}
       </div>
       {aside && <span className="text-[13px] text-subtle">{aside}</span>}

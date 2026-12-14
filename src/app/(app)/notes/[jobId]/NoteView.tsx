@@ -2,17 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, FileQuestion, WifiOff } from "lucide-react";
 import type { JobDetail, JobStatusView } from "@/shared/contracts/api";
 import { api } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
 import { useInterval } from "@/lib/hooks";
-import { AppHeader } from "@/components/user/AppHeader";
+import { useLocale } from "@/lib/i18n/locale-provider";
 import { useSession } from "@/components/user/UserSession";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { IconBack } from "@/components/ui/Icons";
 import { Spinner } from "@/components/ui/Spinner";
-import { ProgressPanel } from "@/components/note/ProgressPanel";
+import { ProcessingView } from "@/components/note/ProcessingView";
 import { ResultView } from "@/components/note/ResultView";
 
 const POLL_MS = 4000; // PRD §11 frontend polling
@@ -24,8 +22,17 @@ function toLive(d: JobDetail): JobStatusView {
   return { status: j.status, stage: j.stage, progress: j.progress, queuePosition: null, retryCount: j.retryCount, errorCode: j.errorCode, errorMessage: j.errorMessage };
 }
 
+function Centered({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid min-h-[calc(100dvh-3.5rem)] place-items-center px-5 lg:min-h-dvh">
+      <div className="max-w-[380px] text-center">{children}</div>
+    </div>
+  );
+}
+
 export function NoteView({ jobId }: { jobId: string }) {
   const { bumpHistory } = useSession();
+  const { t } = useLocale();
   const [state, setState] = useState<Load>({ kind: "loading" });
 
   const loadFull = useCallback(async () => {
@@ -76,45 +83,45 @@ export function NoteView({ jobId }: { jobId: string }) {
     if (state.kind === "ready") document.title = `${state.detail.job.title} · RecordCraft`;
   }, [state]);
 
-  const completed = state.kind === "ready" && state.live.status === "completed";
+  if (state.kind === "loading") {
+    return (
+      <Centered>
+        <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
+          <Spinner /> {t.note.loading}
+        </p>
+      </Centered>
+    );
+  }
 
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <AppHeader />
-      <main id="main" className={`mx-auto flex w-full flex-1 flex-col gap-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-8 ${completed ? "max-w-[960px]" : "max-w-[760px]"}`}>
-        <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium no-underline">
-          <IconBack size={16} /> All notes
+  if (state.kind === "notFound") {
+    return (
+      <Centered>
+        <span className="mx-auto grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
+          <FileQuestion className="size-5" aria-hidden />
+        </span>
+        <h1 className="mt-3 text-[17px] font-semibold text-ink">{t.note.notFoundTitle}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t.note.notFoundHint}</p>
+        <Link href="/dashboard" className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline">
+          <ArrowLeft className="size-4" aria-hidden /> {t.common.backToDashboard}
         </Link>
+      </Centered>
+    );
+  }
 
-        {state.kind === "loading" && (
-          <div className="flex items-center gap-2 py-10 text-sm text-subtle" role="status">
-            <Spinner /> Loading note…
-          </div>
-        )}
+  if (state.kind === "error") {
+    return (
+      <Centered>
+        <span className="mx-auto grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
+          <WifiOff className="size-5" aria-hidden />
+        </span>
+        <h1 className="mt-3 text-[17px] font-semibold text-ink">{t.note.loadErrorTitle}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t.note.loadErrorHint}</p>
+        <button type="button" className="mt-4 text-[13px] font-medium text-primary hover:underline" onClick={() => void loadFull()}>
+          {t.common.tryAgain}
+        </button>
+      </Centered>
+    );
+  }
 
-        {state.kind === "notFound" && (
-          <Card className="flex flex-col items-start gap-3 px-6 py-10 sm:px-8">
-            <h1 className="font-display text-[28px] font-medium">Note not found</h1>
-            <p className="text-base leading-[1.55] text-muted">This note doesn&apos;t exist, or it belongs to another account.</p>
-            <ButtonLink href="/dashboard" className="mt-2 px-5 text-[15px]">
-              Go to your notes
-            </ButtonLink>
-          </Card>
-        )}
-
-        {state.kind === "error" && (
-          <Card className="flex flex-col items-start gap-3 px-6 py-10 sm:px-8">
-            <h1 className="font-display text-2xl font-medium">Couldn&apos;t load this note</h1>
-            <p className="text-[15px] text-muted">Check your connection and try again.</p>
-            <button type="button" className="min-h-11 cursor-pointer font-medium text-accent" onClick={() => void loadFull()}>
-              Try again
-            </button>
-          </Card>
-        )}
-
-        {state.kind === "ready" &&
-          (completed ? <ResultView detail={state.detail} /> : <ProgressPanel job={state.detail.job} live={state.live} />)}
-      </main>
-    </div>
-  );
+  return state.live.status === "completed" ? <ResultView detail={state.detail} /> : <ProcessingView job={state.detail.job} live={state.live} />;
 }

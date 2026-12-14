@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { LinkIcon, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/api/endpoints";
+import { useLocale } from "@/lib/i18n/locale-provider";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { AuthCard, AuthHeading, IconTile } from "@/components/user/AuthCard";
+import { AuthHeading, AuthLayout } from "@/components/user/AuthLayout";
 
 type State = "ready" | "verifying" | "invalid";
 
@@ -12,13 +14,14 @@ type State = "ready" | "verifying" | "invalid";
  *  and nothing is consumed until the user clicks — email scanners can't burn it. */
 export function VerifyLink() {
   const router = useRouter();
+  const { t } = useLocale();
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State>("ready");
 
   useEffect(() => {
-    const t = new URLSearchParams(window.location.hash.slice(1)).get("token");
-    if (!t) setState("invalid");
-    setToken(t);
+    const tk = new URLSearchParams(window.location.hash.slice(1)).get("token");
+    if (!tk) setState("invalid");
+    setToken(tk);
   }, []);
 
   const confirm = async () => {
@@ -34,31 +37,29 @@ export function VerifyLink() {
   };
 
   return (
-    <AuthCard>
+    <AuthLayout>
       {state === "invalid" ? (
         <div className="flex flex-col gap-4">
-          <IconTile tone="error">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7.5v5.5M12 16.5v.01" />
-            </svg>
-          </IconTile>
-          <AuthHeading title="This link can't be used">It has expired or was already used. Sign-in links work once, for 10 minutes.</AuthHeading>
+          <span className="grid size-10 place-items-center rounded-full bg-danger/10 text-danger">
+            <ShieldAlert className="size-5" aria-hidden />
+          </span>
+          <AuthHeading title={t.verify.invalidTitle}>{t.verify.invalidHint}</AuthHeading>
           <ButtonLink href="/login" size="lg" block>
-            Request new code
+            {t.verify.requestNew}
           </ButtonLink>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <AuthHeading title="Confirm sign-in">You opened a sign-in link. Continue to finish signing in on this device.</AuthHeading>
+          <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent">
+            <LinkIcon className="size-5" aria-hidden />
+          </span>
+          <AuthHeading title={t.verify.title}>{t.verify.hint}</AuthHeading>
           <Button size="lg" block loading={state === "verifying"} onClick={() => void confirm()} disabled={!token}>
-            {state === "verifying" ? "Signing you in…" : "Sign in"}
+            {state === "verifying" ? t.verify.verifying : t.verify.button}
           </Button>
-          <p className="text-[13px] leading-normal text-subtle">
-            Didn&apos;t request this? You can close this page — nothing happens until you continue.
-          </p>
+          <p className="text-[12px] leading-relaxed text-muted-foreground">{t.verify.notYou}</p>
         </div>
       )}
-    </AuthCard>
+    </AuthLayout>
   );
 }

@@ -78,7 +78,7 @@ export function JobsView() {
               onClick={() => setFilter(f.value)}
               className={cx(
                 "min-h-11 cursor-pointer rounded-full border px-3.5 text-sm font-medium transition-colors sm:min-h-9",
-                on ? "border-ink bg-ink text-white" : "border-dash bg-surface text-ink hover:border-subtle",
+                on ? "border-primary bg-primary text-primary-foreground" : "border-dash bg-surface text-ink hover:border-subtle",
               )}
             >
               {f.label}

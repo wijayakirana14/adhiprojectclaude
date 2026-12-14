@@ -194,7 +194,7 @@ export function ProviderForm({
   const headingId = `ai-${role}`;
 
   return (
-    <section aria-labelledby={headingId} className="max-w-[840px] rounded-[20px] border border-line bg-surface p-5 sm:p-7">
+    <section aria-labelledby={headingId} className="max-w-[840px] rounded-xl border border-line bg-surface p-5 sm:p-7">
       <form onSubmit={save} noValidate className="flex flex-col gap-[22px]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
@@ -336,7 +336,7 @@ export function ProviderForm({
             <div className="mr-auto flex items-center gap-2">
               {confirmRemove ? (
                 <>
-                  <span className="text-sm text-muted">Remove the fallback?</span>
+                  <span className="text-sm text-muted-foreground">Remove the fallback?</span>
                   <Button variant="secondary" size="sm" className="border-err text-err-pill hover:border-err hover:text-err-pill" loading={removing} onClick={() => void remove()}>
                     Remove
                   </Button>

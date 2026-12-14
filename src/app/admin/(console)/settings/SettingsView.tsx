@@ -53,7 +53,7 @@ export function SettingsView() {
           ) : (
             <section
               aria-labelledby="ai-fallback"
-              className="flex max-w-[840px] flex-wrap items-center justify-between gap-4 rounded-[20px] border border-dashed border-line-strong bg-surface px-5 py-6 sm:px-7"
+              className="flex max-w-[840px] flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-line-strong bg-surface px-5 py-6 sm:px-7"
             >
               <div className="flex flex-[1_1_360px] flex-col gap-1">
                 <h2 id="ai-fallback" className="text-[19px] font-medium">

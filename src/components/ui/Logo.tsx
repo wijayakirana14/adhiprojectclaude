@@ -1,19 +1,24 @@
-import { cx } from "./cx";
+import { AudioLines } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-/** The dealt mark: "arc". Drawn in the action colour, or the ground's ink on the inverse ground. */
-export function LogoMark({ size = 22, inverted = false }: { size?: number; inverted?: boolean }) {
+/** The mark: an audio waveform in a rounded square (from the recordcraft-main design). */
+export function LogoMark({ size = 24, inverted = false }: { size?: number; inverted?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="flex-none">
-      <path d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z" fill={inverted ? "#C3D7E5" : "#0F5257"} />
-    </svg>
+    <span
+      aria-hidden="true"
+      style={{ width: size, height: size, borderRadius: Math.round(size / 4) }}
+      className={cn("grid shrink-0 place-items-center", inverted ? "bg-deep-ink text-deep" : "bg-primary text-primary-foreground")}
+    >
+      <AudioLines style={{ width: size * 0.58, height: size * 0.58 }} />
+    </span>
   );
 }
 
-export function Logo({ className, label = "RecordCraft", inverted }: { className?: string; label?: string; inverted?: boolean }) {
+export function Logo({ className, label = "RecordCraft", inverted, size = 26 }: { className?: string; label?: string; inverted?: boolean; size?: number }) {
   return (
-    <span className={cx("inline-flex items-center gap-2 whitespace-nowrap", inverted ? "text-white" : "text-ink", className)}>
-      <LogoMark inverted={inverted} />
-      <span className="font-display text-[20px] font-medium tracking-[-0.02em]">{label}</span>
+    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap", inverted ? "text-deep-ink" : "text-ink", className)}>
+      <LogoMark inverted={inverted} size={size} />
+      <span className="text-[16px] font-semibold tracking-[-0.03em]">{label}</span>
     </span>
   );
 }

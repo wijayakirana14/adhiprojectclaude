@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Me } from "@/shared/contracts/api";
 import { api } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
+import { useLocale } from "@/lib/i18n/locale-provider";
 import { Spinner } from "@/components/ui/Spinner";
 
 interface Ctx {
@@ -26,6 +27,7 @@ export function useSession(): Ctx {
 
 export function UserSessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const { t } = useLocale();
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
@@ -52,30 +54,26 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
     }
   }, [router]);
 
+  const bumpHistory = useCallback(() => setHistoryVersion((v) => v + 1), []);
+
   if (!me) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-subtle" role="status">
+      <div className="flex min-h-dvh items-center justify-center bg-background text-sm text-muted-foreground" role="status">
         {failed ? (
           <span>
-            Can&apos;t reach the server.{" "}
-            <button type="button" className="cursor-pointer font-medium text-accent" onClick={() => void refreshMe()}>
-              Try again
+            {t.common.serverUnreachable}{" "}
+            <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => void refreshMe()}>
+              {t.common.tryAgain}
             </button>
           </span>
         ) : (
           <span className="flex items-center gap-2">
-            <Spinner /> Loading…
+            <Spinner /> {t.common.loading}
           </span>
         )}
       </div>
     );
   }
 
-  return (
-    <SessionCtx.Provider
-      value={{ me, refreshMe, historyVersion, bumpHistory: () => setHistoryVersion((v) => v + 1), signOut }}
-    >
-      {children}
-    </SessionCtx.Provider>
-  );
+  return <SessionCtx.Provider value={{ me, refreshMe, historyVersion, bumpHistory, signOut }}>{children}</SessionCtx.Provider>;
 }

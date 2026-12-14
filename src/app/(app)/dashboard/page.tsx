@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { DashboardView } from "./DashboardView";
+import { UploadView } from "@/components/user/UploadView";
 
 export const metadata: Metadata = { title: "Your notes" };
 
 export default function DashboardPage() {
-  return <DashboardView />;
+  return <UploadView />;
 }

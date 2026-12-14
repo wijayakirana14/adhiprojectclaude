@@ -3,7 +3,7 @@ import { cx } from "@/components/ui/cx";
 
 export function TableCard({ className, minWidth, children }: { className?: string; minWidth: number; children: React.ReactNode }) {
   return (
-    <div className={cx("overflow-x-auto rounded-[20px] border border-line bg-surface", className)} tabIndex={0} role="region" aria-label="Scrollable table">
+    <div className={cx("overflow-x-auto rounded-xl border border-line bg-surface", className)} tabIndex={0} role="region" aria-label="Scrollable table">
       <table className="w-full border-collapse text-sm" style={{ minWidth }}>
         {children}
       </table>
@@ -42,7 +42,7 @@ export function LoadMore({ onClick, loading }: { onClick: () => void; loading: b
 
 export function LoadingRow({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="rounded-[20px] border border-line bg-surface px-6 py-10 text-center text-sm text-subtle" role="status">
+    <div className="rounded-xl border border-line bg-surface px-6 py-10 text-center text-sm text-subtle" role="status">
       {label}
     </div>
   );

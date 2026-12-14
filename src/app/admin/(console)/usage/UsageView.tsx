@@ -85,9 +85,9 @@ export function UsageView() {
           { label: "Audio minutes", value: totals ? totals.audioMinutes.toLocaleString("en-US") : "—" },
           { label: "Estimated cost", value: totals ? formatUsd(totals.estimatedCostUsd) : "—" },
         ].map((t) => (
-          <div key={t.label} className="flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface px-5 py-4">
+          <div key={t.label} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface px-5 py-4">
             <span className="text-[13px] font-medium text-subtle">{t.label}</span>
-            <span className="font-display text-[30px] font-medium tabular-nums">{t.value}</span>
+            <span className="tabular text-[26px] font-medium text-ink">{t.value}</span>
           </div>
         ))}
       </section>

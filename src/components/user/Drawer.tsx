@@ -38,7 +38,7 @@ export function Drawer({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={label} id={id}>
-      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-ink/40" onClick={onClose} />
+      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div
         ref={panel}
         tabIndex={-1}

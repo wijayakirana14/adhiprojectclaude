@@ -33,12 +33,12 @@ export function AdminLoginForm() {
 
   return (
     <main id="main" className="flex min-h-dvh flex-col items-center justify-center bg-night px-4 py-12">
-      <form onSubmit={submit} className="flex w-full max-w-[400px] flex-col gap-[22px] rounded-[20px] bg-surface px-6 py-9 motion-safe:animate-enter sm:px-8">
+      <form onSubmit={submit} className="flex w-full max-w-[400px] flex-col gap-[22px] rounded-xl bg-surface px-6 py-9 motion-safe:animate-enter sm:px-8">
         <div className="flex items-center gap-2.5">
           <Logo />
-          <span className="ml-auto rounded-md bg-ink px-2 py-1 text-[13px] font-medium text-white">Admin</span>
+          <span className="ml-auto rounded-md bg-primary px-2 py-1 text-[12px] font-medium text-primary-foreground">Admin</span>
         </div>
-        <h1 className="font-display text-[26px] font-medium">Admin sign in</h1>
+        <h1 className="text-[22px] font-medium tracking-[-0.025em] text-ink">Admin sign in</h1>
         {error && <Alert icon={false}>{error}</Alert>}
         <Field id="aemail" label="Email">
           <Input id="aemail" type="email" size="lg" required autoComplete="username" autoFocus value={email} aria-invalid={invalid || undefined} onChange={(e) => setEmail(e.target.value)} />

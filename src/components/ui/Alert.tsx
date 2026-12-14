@@ -1,12 +1,19 @@
 import type { ReactNode } from "react";
-import { cx } from "./cx";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type Tone = "error" | "warn" | "success";
 
-const tones: Record<Tone, { box: string; icon: string }> = {
-  error: { box: "bg-err-soft text-err-ink", icon: "#B0281C" },
-  warn: { box: "bg-warn-soft text-warn-ink", icon: "#8A5300" },
-  success: { box: "bg-ok-soft text-ok-ink", icon: "#1D6B46" },
+const tones: Record<Tone, string> = {
+  error: "border-danger/25 bg-danger-soft text-danger",
+  warn: "border-processing/30 bg-processing/10 text-processing-ink",
+  success: "border-success/25 bg-success-soft text-success",
+};
+
+const icons: Record<Tone, ReactNode> = {
+  error: <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />,
+  warn: <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />,
+  success: <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden />,
 };
 
 export function Alert({
@@ -24,19 +31,11 @@ export function Alert({
   icon?: boolean | ReactNode;
   live?: "alert" | "status";
 }) {
-  const t = tones[tone];
   return (
-    <div role={live} className={cx("flex items-start gap-2.5 rounded-[8px] px-3.5 py-3 text-sm leading-[1.5]", t.box, className)}>
-      {icon === true ? (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.icon} strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="mt-px flex-none">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 8v5M12 16.5v.01" />
-        </svg>
-      ) : (
-        icon || null
-      )}
+    <div role={live} className={cn("flex items-start gap-2 rounded-md border px-3 py-2 text-[13px] leading-relaxed", tones[tone], className)}>
+      {icon === true ? icons[tone] : icon || null}
       <span>
-        {title && <strong className="font-medium">{title} </strong>}
+        {title && <strong className="font-semibold">{title} </strong>}
         {children}
       </span>
     </div>
