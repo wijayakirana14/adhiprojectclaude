@@ -513,3 +513,13 @@ mark.is-current {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Dashboard (upload) backdrop from the design: soft arcs on cream. Dark mode dims it. */
+.dashboard-backdrop {
+  background: url("/dashboard-bg.jpg") center / cover no-repeat;
+}
+.dark .dashboard-backdrop {
+  background-image:
+    linear-gradient(rgba(11, 23, 21, 0.86), rgba(11, 23, 21, 0.86)),
+    url("/dashboard-bg.jpg");
+}

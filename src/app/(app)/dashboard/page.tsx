@@ -4,5 +4,9 @@ import { UploadView } from "@/components/user/UploadView";
 export const metadata: Metadata = { title: "Your notes" };
 
 export default function DashboardPage() {
-  return <UploadView />;
+  return (
+    <div className="dashboard-backdrop min-h-full">
+      <UploadView />
+    </div>
+  );
 }

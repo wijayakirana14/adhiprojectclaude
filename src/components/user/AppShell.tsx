@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, Plus, X } from "lucide-react";
+import { CreditCard, LogOut, Menu, Plus, X } from "lucide-react";
 import type { JobListItem } from "@/shared/contracts/api";
 import { api } from "@/lib/api/endpoints";
 import { useInterval } from "@/lib/hooks";
@@ -192,6 +192,15 @@ function ProfileMenu({ placement = "up" }: { placement?: "up" | "down" }) {
             <p className="truncate text-[13px] font-semibold text-ink">{email}</p>
           </div>
           <div className="my-1 border-t border-border" aria-hidden />
+          <Link
+            href="/billing"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-foreground/85 transition-colors hover:bg-muted"
+          >
+            <CreditCard className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{t.sidebar.planBilling}</span>
+          </Link>
           <button
             type="button"
             role="menuitem"
