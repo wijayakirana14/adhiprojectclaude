@@ -963,3 +963,33 @@ docker compose build
 | Retention cleanup | Scheduled deletion of old audio, work files, expired tokens, and sessions. |
 | Rate limiting | Redis-backed limits for auth and upload. |
 | Note management | Rename and delete notes; delete account. |
+
+## 17. Deployment Status & Next Steps
+
+Last updated: 2026-12-22. This section is a working note, not part of the binding contract.
+
+### Current state: full version deployed, email working, AI provider not configured
+
+- `https://recordcraft.biz.id` runs the full stack on a VPS bought through SumoPod (Tencent Cloud, Jakarta, Ubuntu 24.04, 2 vCPU, 4 GB RAM). `www` redirects to the root domain. Certificates come from Let's Encrypt through Traefik.
+- Dokploy project `RecordCraft`, compose service `app`, builds branch `main` of the public GitHub repository. The custom deploy command gates the swap on a successful migration (section 13).
+- The provider firewall allows only TCP 22, 80 and 443. The Dokploy dashboard (port 3000) is reachable only through an SSH tunnel.
+- Traefik `readTimeout` is 300s. The `www` redirect lives in `/etc/dokploy/traefik/dynamic/recordcraft-www.yml` on the VPS.
+- `WORKER_CONCURRENCY` is 1 instead of the default 2 because of the 4 GB RAM.
+- DNS is managed in the GRIV Cloud cPanel Zone Editor. The root A record points to the VPS; `mail` and the MX record stay on the cPanel server (`82.197.71.33`).
+- Resend is configured. The sender domain `recordcraft.biz.id` is verified (region Tokyo) through three records in the cPanel zone: `resend._domainkey` (TXT), `rsend` and `send` (CNAME). The test email was received on 2026-12-22.
+- The old static demo files are still in the cPanel `public_html` but are no longer served on the domain. Pointing the root A record back to `82.197.71.33` restores the demo.
+
+### Remaining steps
+
+- [x] Configure Resend in `/admin/settings` and send a test email.
+- [ ] Configure the primary AI provider, test it and save. Until then uploads are refused.
+- [ ] Sign in as a user and process a short recording end to end.
+- [ ] Verify the remaining acceptance criteria in section 15, including the failed-migration test and a 100 MB upload.
+- [ ] Set up automatic redeploy on push (a webhook or the GitHub app); the plain Git source does not trigger by itself.
+- [ ] Set up backups for PostgreSQL and the `appdata` volume.
+
+Secrets MUST NOT be written in this file; they belong in Dokploy or the admin UI.
+
+### Open question
+
+- [ ] The code contains a `/billing` placeholder and an Indonesian UI, while section 2 lists billing and multi-language UI as non-goals. Update section 2 or remove them.
