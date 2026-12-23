@@ -8,7 +8,7 @@ import { useLocale } from "@/lib/i18n/locale-provider";
 import { WordsRise } from "./Motion";
 import { DeviceFrame, FloatCard, WorkspacePreview } from "./WorkspacePreview";
 
-export function Hero() {
+export function Hero({ signedIn }: { signedIn: boolean }) {
   const { t } = useLocale();
   const h = t.landing.hero;
   const reduced = useReducedMotion();
@@ -68,10 +68,10 @@ export function Hero() {
           className="mt-7 flex flex-wrap items-center justify-center gap-2.5"
         >
           <Link
-            href="/login"
+            href={signedIn ? "/dashboard" : "/login"}
             className="inline-flex h-11 items-center rounded-full bg-primary px-6 text-[14px] font-medium text-primary-foreground transition-[transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-[0_16px_32px_-18px_rgba(22,60,58,0.8)]"
           >
-            {h.cta}
+            {signedIn ? t.landing.nav.openDashboard : h.cta}
           </Link>
           <a
             href="#product"

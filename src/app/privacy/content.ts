@@ -65,14 +65,14 @@ export const privacy: Record<Locale, Policy> = {
       {
         title: "Lama penyimpanan dan backup",
         body: [
-          "Rekaman dan hasilnya disimpan sampai Anda meminta penghapusan. Saat ini belum ada penghapusan otomatis maupun tombol hapus di aplikasi.",
+          "Rekaman dan hasilnya disimpan sampai Anda menghapus catatannya di aplikasi atau meminta penghapusan. Tidak ada penghapusan otomatis. Setelah catatan dihapus, kami tetap menyimpan angka pemakaian, seperti durasi audio, dan riwayat email, tanpa isi catatan.",
           "Kami membuat backup harian dan menyimpan tujuh backup terbaru di server, serta dapat menyimpan salinan terpisah untuk pemulihan. Data yang dihapus dapat tetap ada di backup sampai backup tersebut diganti atau dihapus.",
         ],
       },
       {
         title: "Permintaan Anda",
         body: [
-          "Anda dapat meminta salinan, perbaikan, atau penghapusan data Anda melalui kontak di bawah. Kirimkan dari alamat email yang dipakai di RecordCraft supaya kami bisa memastikan pemiliknya.",
+          "Anda dapat menghapus catatan sendiri di aplikasi. Untuk salinan, perbaikan, atau penghapusan akun dan data lainnya, hubungi kontak di bawah. Kirimkan dari alamat email yang dipakai di RecordCraft supaya kami bisa memastikan pemiliknya.",
         ],
       },
       {
@@ -148,14 +148,14 @@ export const privacy: Record<Locale, Policy> = {
       {
         title: "Retention and backups",
         body: [
-          "Recordings and results are kept until you ask us to delete them. There is currently no automatic deletion and no delete button in the app.",
+          "Recordings and results are kept until you delete the note in the app or ask us to delete it. There is no automatic deletion. After a note is deleted we still keep usage figures, such as audio length, and the email history, without the note's content.",
           "We make a daily backup and keep the seven most recent on the server, and may keep a separate copy for recovery. Deleted data can remain in a backup until that backup is replaced or deleted.",
         ],
       },
       {
         title: "Your requests",
         body: [
-          "You can ask for a copy, a correction or the deletion of your data through the contact below. Please write from the address you use with RecordCraft so we can confirm the data is yours.",
+          "You can delete notes yourself in the app. For a copy, a correction, or the deletion of your account and other data, use the contact below. Please write from the address you use with RecordCraft so we can confirm the data is yours.",
         ],
       },
       {

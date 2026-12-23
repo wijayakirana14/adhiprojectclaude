@@ -363,6 +363,15 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
         actionItems: doneAll ? items(j) : [],
       });
     }
+    mm = m(/^\/api\/jobs\/([^/]+)$/);
+    if (method === "DELETE" && mm) {
+      const j = find(decodeURIComponent(mm[1]!));
+      if (!j) return fail(404, "NOT_FOUND", "Note not found.");
+      const { status } = derive(j);
+      if (status !== "completed" && status !== "failed") return fail(409, "NOTE_IN_PROGRESS", "This note is still being processed.");
+      s.jobs = s.jobs.filter((other) => other !== j);
+      return { status: 204, body: null };
+    }
     mm = m(/^\/api\/jobs\/([^/]+)\/status$/);
     if (method === "GET" && mm) {
       const j = find(decodeURIComponent(mm[1]!));

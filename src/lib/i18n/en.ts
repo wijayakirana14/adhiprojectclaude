@@ -36,6 +36,13 @@ export const en = {
     loadError: "Couldn't load your notes.",
     retry: "Retry",
     showOlder: "Show older notes",
+    deleteNote: "Delete note: {title}",
+    deleteTitle: "Delete this note?",
+    deleteBody: "The recording, transcript, summary, mind map and action items of “{title}” will be permanently deleted. This can't be undone.",
+    deleteConfirm: "Delete",
+    deleting: "Deleting…",
+    deleteFailed: "We couldn't delete the note. Please try again.",
+    deleteInProgress: "This note is still being processed. Try again when it's done.",
   },
   status: {
     queued: "Queued",
@@ -288,6 +295,7 @@ export const en = {
       faq: "Before you start",
       signIn: "Sign in",
       getStarted: "Get started",
+      openDashboard: "Open dashboard",
       primary: "Primary",
     },
     hero: {

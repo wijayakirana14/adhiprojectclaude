@@ -2,22 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { CreditCard, LogOut, Menu, Plus, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { CreditCard, LogOut, Menu, Plus, Trash2, X } from "lucide-react";
 import type { JobListItem } from "@/shared/contracts/api";
+import { ApiError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { useInterval } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
-import { useLocale } from "@/lib/i18n/locale-provider";
+import { fill, useLocale } from "@/lib/i18n/locale-provider";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Logo } from "@/components/ui/Logo";
 import { Spinner } from "@/components/ui/Spinner";
 import { StatusBadge } from "./StatusBadge";
 import { useSession } from "./UserSession";
 
+/** Leads to the landing page; "New note" is the way back to the dashboard itself. */
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <Link href="/dashboard" onClick={onNavigate} className="rounded-md px-1 py-1" aria-label="RecordCraft">
+    <Link href="/" onClick={onNavigate} className="rounded-md px-1 py-1" aria-label="RecordCraft">
       <Logo size={24} />
     </Link>
   );
@@ -26,12 +29,16 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
 /** PRD §4: the user's notes, newest first, with status. Polls while a note is still running. */
 function NoteList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { historyVersion } = useSession();
   const { t, formatRelative, formatDuration } = useLocale();
   const [items, setItems] = useState<JobListItem[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
+  const [target, setTarget] = useState<JobListItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -61,6 +68,32 @@ function NoteList({ onNavigate }: { onNavigate?: () => void }) {
     } finally {
       setLoadingMore(false);
     }
+  };
+
+  const remove = async () => {
+    if (!target) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await api.deleteJob(target.id);
+    } catch (e) {
+      // Already gone (deleted in another tab) counts as done.
+      if (!(e instanceof ApiError && e.status === 404)) {
+        setDeleteError(e instanceof ApiError && e.code === "NOTE_IN_PROGRESS" ? t.sidebar.deleteInProgress : t.sidebar.deleteFailed);
+        setDeleting(false);
+        return;
+      }
+    }
+    const rest = (items ?? []).filter((i) => i.id !== target.id);
+    setItems(rest);
+    // The cursor is the last listed id, which may be the one just deleted.
+    if (cursor) {
+      setCursor(rest.at(-1)?.id ?? null);
+      if (!rest.length) void load();
+    }
+    setDeleting(false);
+    setTarget(null);
+    if (pathname === `/notes/${target.id}`) router.replace("/dashboard");
   };
 
   return (
@@ -94,7 +127,7 @@ function NoteList({ onNavigate }: { onNavigate?: () => void }) {
             const active = pathname === href;
             const duration = formatDuration(note.audioDurationSec);
             return (
-              <li key={note.id}>
+              <li key={note.id} className="relative">
                 <Link
                   href={href}
                   onClick={onNavigate}
@@ -116,6 +149,20 @@ function NoteList({ onNavigate }: { onNavigate?: () => void }) {
                     {duration && ` · ${duration}`}
                   </span>
                 </Link>
+                {(note.status === "completed" || note.status === "failed") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setTarget(note);
+                    }}
+                    aria-label={fill(t.sidebar.deleteNote, { title: note.title })}
+                    title={t.sidebar.deleteConfirm}
+                    className="absolute bottom-0.5 right-1 grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </button>
+                )}
               </li>
             );
           })}
@@ -132,6 +179,20 @@ function NoteList({ onNavigate }: { onNavigate?: () => void }) {
           {loadingMore ? <Spinner size={12} /> : null}
           {t.sidebar.showOlder}
         </button>
+      )}
+
+      {target && (
+        <ConfirmDialog
+          title={t.sidebar.deleteTitle}
+          confirmLabel={deleting ? t.sidebar.deleting : t.sidebar.deleteConfirm}
+          cancelLabel={t.common.cancel}
+          busy={deleting}
+          error={deleteError}
+          onConfirm={() => void remove()}
+          onClose={() => setTarget(null)}
+        >
+          {fill(t.sidebar.deleteBody, { title: target.title })}
+        </ConfirmDialog>
       )}
     </nav>
   );

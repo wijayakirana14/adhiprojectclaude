@@ -51,6 +51,7 @@ export const api = {
   me: () => request<Me>("GET", "/api/me"),
   listJobs: (cursor?: string | null, limit = 25) => request<Page<JobListItem>>("GET", `/api/jobs${qs({ cursor, limit })}`),
   getJob: (id: string) => request<JobDetail>("GET", `/api/jobs/${encodeURIComponent(id)}`),
+  deleteJob: (id: string) => request<void>("DELETE", `/api/jobs/${encodeURIComponent(id)}`),
   jobStatus: (id: string) => request<JobStatusView>("GET", `/api/jobs/${encodeURIComponent(id)}/status`),
   setActionItem: (jobId: string, itemId: string, isDone: boolean) =>
     request<{ actionItem: ActionItem }>(

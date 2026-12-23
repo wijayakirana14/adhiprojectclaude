@@ -38,6 +38,13 @@ export const id: Dictionary = {
     loadError: "Catatan tidak dapat dimuat.",
     retry: "Coba lagi",
     showOlder: "Tampilkan catatan lama",
+    deleteNote: "Hapus catatan: {title}",
+    deleteTitle: "Hapus catatan ini?",
+    deleteBody: "Rekaman, transkrip, ringkasan, peta pikiran, dan daftar tugas dari “{title}” akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.",
+    deleteConfirm: "Hapus",
+    deleting: "Menghapus…",
+    deleteFailed: "Catatan tidak dapat dihapus. Silakan coba lagi.",
+    deleteInProgress: "Catatan ini masih diproses. Coba lagi setelah selesai.",
   },
   status: {
     queued: "Antre",
@@ -290,6 +297,7 @@ export const id: Dictionary = {
       faq: "Sebelum mulai",
       signIn: "Masuk",
       getStarted: "Mulai",
+      openDashboard: "Buka dashboard",
       primary: "Utama",
     },
     hero: {

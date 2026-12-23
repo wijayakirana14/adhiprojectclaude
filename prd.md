@@ -107,11 +107,11 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 
 | Route | Screen | Required states |
 |---|---|---|
-| `/` | Landing with one CTA to `/login` | default; signed-in users redirect to `/dashboard` |
+| `/` | Landing with one CTA to `/login` | default; signed in (buttons lead to `/dashboard`) |
 | `/login` | Google button (when configured) and email form, then OTP input | ready, Google cancelled, Google failed, Google address not accepted, service not ready, sending, code sent, send failed, wrong code, expired |
 | `/privacy` | Public privacy policy, Indonesian and English | default |
 | `/auth/verify` | Magic link confirmation | ready, verifying, invalid or expired |
-| `/dashboard` | Sidebar history + dropzone | empty history, with history, AI not configured, drag over, uploading, upload error |
+| `/dashboard` | Sidebar history + dropzone | empty history, with history, delete confirmation, delete error, AI not configured, drag over, uploading, upload error |
 | `/notes/:jobId` | Progress view or result tabs | queued, processing (4 stages), retrying, failed, completed, not found |
 | `/notes/:jobId` Transcript tab | Scrollable text with copy button | default, copied |
 | `/notes/:jobId` Summary tab | Rendered Markdown | default |
@@ -147,6 +147,7 @@ P0 blocks the release; P1 ships in v1 but may be built after all P0 items.
 | Mind map viewer | Interactive Markmap with zoom, pan, collapse, fit | P0 |
 | Action items | Checkbox list; state persists | P0 |
 | Note history | Sidebar list of the user's jobs, newest first | P0 |
+| Delete note | The owner deletes a completed or failed note after a confirmation; removes its files and content, keeps usage totals | P1 |
 | Result emails | Success and failure notifications | P0 |
 | Admin auth | Email + password, independent of email delivery | P0 |
 | AI configuration | Primary and optional fallback: base URL, API key, transcription model, text model | P0 |
@@ -424,7 +425,7 @@ A job is also the user-facing "note", so there is one id from upload to result.
 | Field | Type | Notes |
 |---|---|---|
 | id | String | PK |
-| jobId | String | unique, FK Job; one charge per job at most |
+| jobId | String? | unique, FK Job; one charge per job at most; null after the note is deleted |
 | userId | String | FK User; indexed with createdAt |
 | providerUsed | Enum `PRIMARY`, `FALLBACK`, `MIXED` | |
 | audioDurationSec | Int | |
@@ -497,6 +498,7 @@ Conventions:
 | POST | `/api/jobs` | user | `multipart/form-data`, field `file` | `202 {jobId}`; `503 AI_NOT_CONFIGURED`; `503 QUEUE_UNAVAILABLE`; `413 FILE_TOO_LARGE`; `415 UNSUPPORTED_FORMAT` |
 | GET | `/api/jobs` | user | `?cursor&limit` | `200 {items:[{id,title,status,createdAt,audioDurationSec}], nextCursor}` |
 | GET | `/api/jobs/:id` | user | - | `200 {job, result:{transcript,summaryMarkdown,mindMapMarkdown}, actionItems[]}` |
+| DELETE | `/api/jobs/:id` | user | - | `204`; `409 NOTE_IN_PROGRESS` while queued or processing |
 | GET | `/api/jobs/:id/status` | user | - | `200 {status, stage, progress, queuePosition, retryCount, errorCode, errorMessage}` |
 | PATCH | `/api/jobs/:id/action-items/:itemId` | user | `{isDone}` | `200 {actionItem}` |
 
@@ -892,7 +894,7 @@ docker compose build
 - There is no rate limiting beyond OTP attempt caps and the resend cooldown, so login, admin login, and upload can be abused.
 - There is no retention policy; audio and records accumulate until the disk is full.
 - There are no automated backups for PostgreSQL or the volume.
-- Users cannot delete notes or their account.
+- Users cannot delete their account, or a note that is still queued or processing. Deleted notes remain in backups until those rotate out.
 - Rotating `APP_SECRET` makes stored API keys unreadable; the admin must re-enter them.
 - Changing `ADMIN_EMAIL` creates an additional admin and does not remove the old one.
 - There is no admin password change or reset UI.

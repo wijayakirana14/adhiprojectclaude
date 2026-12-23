@@ -194,7 +194,8 @@ model ActionItem {
 
 model UsageEntry {
   id               String       @id @default(cuid())
-  jobId            String       @unique
+  /// Null once the user has deleted the note; the totals are kept.
+  jobId            String?      @unique
   userId           String
   providerUsed     ProviderUsed
   audioDurationSec Int
@@ -203,7 +204,7 @@ model UsageEntry {
   estimatedCostUsd Decimal      @db.Decimal(12, 6)
   createdAt        DateTime     @default(now())
 
-  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  job  Job? @relation(fields: [jobId], references: [id], onDelete: SetNull)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])

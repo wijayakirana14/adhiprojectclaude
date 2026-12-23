@@ -8,7 +8,7 @@ import { useLocale } from "@/lib/i18n/locale-provider";
 import { Logo } from "@/components/ui/Logo";
 import { WordsRise } from "./Motion";
 
-export function CallToAction() {
+export function CallToAction({ signedIn }: { signedIn: boolean }) {
   const { t } = useLocale();
   const c = t.landing.cta;
   const reduced = useReducedMotion();
@@ -44,18 +44,20 @@ export function CallToAction() {
           <p className="mx-auto mt-5 max-w-[440px] text-[14.5px] leading-[1.7] text-deep-muted">{c.body}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
             <Link
-              href="/login"
+              href={signedIn ? "/dashboard" : "/login"}
               className="inline-flex h-11 items-center gap-2 rounded-full bg-[#f5f3eb] px-6 text-[14px] font-medium text-[#163c3a] transition-transform duration-200 hover:-translate-y-px"
             >
-              {c.primary}
+              {signedIn ? t.landing.nav.openDashboard : c.primary}
               <ArrowRight className="size-4" aria-hidden />
             </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex h-11 items-center rounded-full border border-white/15 px-6 text-[14px] text-deep-ink transition-colors hover:bg-white/5"
-            >
-              {c.secondary}
-            </Link>
+            {!signedIn && (
+              <Link
+                href="/dashboard"
+                className="inline-flex h-11 items-center rounded-full border border-white/15 px-6 text-[14px] text-deep-ink transition-colors hover:bg-white/5"
+              >
+                {c.secondary}
+              </Link>
+            )}
           </div>
         </div>
       </motion.div>

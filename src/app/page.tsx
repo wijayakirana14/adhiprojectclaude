@@ -1,24 +1,23 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { LandingNav } from "@/components/landing/Nav";
 import { Hero } from "@/components/landing/Hero";
 import { Faq, Features, Product, Workflow } from "@/components/landing/Sections";
 import { BackToTop, CallToAction, Footer } from "@/components/landing/Closing";
 
 export default async function Landing() {
-  // Signed-in users go straight to the dashboard (PRD §4 screen inventory).
-  if ((await cookies()).has("an_user")) redirect("/dashboard");
+  // Only changes where the buttons lead; /dashboard still verifies the session itself.
+  const signedIn = (await cookies()).has("an_user");
 
   return (
     <div className="min-h-dvh bg-background">
-      <LandingNav />
+      <LandingNav signedIn={signedIn} />
       <main id="main">
-        <Hero />
+        <Hero signedIn={signedIn} />
         <Product />
         <Features />
         <Workflow />
         <Faq />
-        <CallToAction />
+        <CallToAction signedIn={signedIn} />
       </main>
       <Footer />
       <BackToTop />

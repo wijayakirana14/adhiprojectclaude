@@ -1,8 +1,9 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-import { json, notFound, route } from "../../_lib/http";
+import { HttpError, json, noContent, notFound, route } from "../../_lib/http";
 import { requireUser } from "../../_lib/session";
 import { db } from "@/shared/db";
+import { outputDir, removeDir, uploadDir, workDir } from "@/shared/storage";
 
 export const GET = route<{ id: string }>(async (req, { id }) => {
   const user = await requireUser(req);
@@ -43,4 +44,18 @@ export const GET = route<{ id: string }>(async (req, { id }) => {
       isDone,
     })),
   });
+});
+
+export const DELETE = route<{ id: string }>(async (req, { id }) => {
+  const user = await requireUser(req);
+  const job = await db.job.findFirst({ where: { id, userId: user.id }, select: { id: true, status: true } });
+  if (!job) throw notFound("Note not found.");
+  // A running job would keep writing files after they were removed.
+  if (job.status !== "completed" && job.status !== "failed") {
+    throw new HttpError(409, "NOTE_IN_PROGRESS", "This note is still being processed.");
+  }
+  // Files go first: if that fails, the note is still listed and the user can try again.
+  await Promise.all([uploadDir(job.id), outputDir(job.id), workDir(job.id)].map(removeDir));
+  await db.job.deleteMany({ where: { id: job.id, userId: user.id } });
+  return noContent();
 });

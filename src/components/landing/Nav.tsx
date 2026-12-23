@@ -8,7 +8,7 @@ import { useLocale } from "@/lib/i18n/locale-provider";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { Logo } from "@/components/ui/Logo";
 
-export function LandingNav() {
+export function LandingNav({ signedIn }: { signedIn: boolean }) {
   const { t } = useLocale();
   const n = t.landing.nav;
   const [scrolled, setScrolled] = useState(false);
@@ -65,14 +65,16 @@ export function LandingNav() {
           <span className="hidden sm:block">
             <PreferencesMenu placement="down" align="right" />
           </span>
-          <Link href="/login" className="hidden rounded-full px-3 py-2 text-[14px] text-foreground/80 transition-colors hover:text-foreground sm:block">
-            {n.signIn}
-          </Link>
+          {!signedIn && (
+            <Link href="/login" className="hidden rounded-full px-3 py-2 text-[14px] text-foreground/80 transition-colors hover:text-foreground sm:block">
+              {n.signIn}
+            </Link>
+          )}
           <Link
-            href="/login"
+            href={signedIn ? "/dashboard" : "/login"}
             className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-[transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-[0_12px_24px_-14px_var(--primary)]"
           >
-            {n.getStarted}
+            {signedIn ? n.openDashboard : n.getStarted}
           </Link>
           <button
             type="button"
@@ -106,8 +108,8 @@ export function LandingNav() {
                 <ChevronDown className="size-4 -rotate-90 text-muted-foreground" />
               </a>
             ))}
-            <Link href="/login" onClick={() => setOpen(false)} className="border-b border-border/70 py-3 text-[15px] text-ink">
-              {n.signIn}
+            <Link href={signedIn ? "/dashboard" : "/login"} onClick={() => setOpen(false)} className="border-b border-border/70 py-3 text-[15px] text-ink">
+              {signedIn ? n.openDashboard : n.signIn}
             </Link>
             <div className="py-2">
               <PreferencesMenu placement="up" />
