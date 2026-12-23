@@ -76,23 +76,33 @@ async function askValidated<T>(ask: Ask, messages: ChatMessage[], parse: (raw: s
 }
 
 // ---------- Summary ----------
-const summarySchema = z.object({ title: z.string().trim().min(1), summaryMarkdown: z.string().trim().min(1) });
+/** Optional extra: an odd value is dropped instead of failing the note. */
+const participantsSchema = z
+  .array(z.string())
+  .catch([])
+  .transform((names) => {
+    const unique = new Map<string, string>();
+    for (const name of names.map((n) => n.replace(/\s+/g, " ").trim().slice(0, 80))) if (name && !unique.has(name.toLowerCase())) unique.set(name.toLowerCase(), name);
+    return [...unique.values()].slice(0, 50);
+  });
+const summarySchema = z.object({ title: z.string().trim().min(1), participants: participantsSchema, summaryMarkdown: z.string().trim().min(1) });
 
-export async function generateSummary(ask: Ask, transcript: string): Promise<{ title: string; summaryMarkdown: string }> {
+export async function generateSummary(ask: Ask, transcript: string): Promise<{ title: string; participants: string[]; summaryMarkdown: string }> {
   let material = transcript;
   // Long transcripts: condense each section, then merge (repeat until it fits).
   for (let round = 0; material.length > SECTION_CHARS && round < 3; round++) {
     const notes: string[] = [];
     for (const section of splitSections(material)) {
-      notes.push(stripNoise(await ask(prompt("List the topics, key points and decisions of this part of a meeting as concise Markdown bullets.", section))));
+      notes.push(stripNoise(await ask(prompt("List the topics, key points, decisions and names of the people taking part in this part of a meeting as concise Markdown bullets.", section))));
     }
     material = notes.join("\n\n");
   }
-  const expected = 'a JSON object {"title": string, "summaryMarkdown": string}';
+  const expected = 'a JSON object {"title": string, "participants": string[], "summaryMarkdown": string}';
   const result = await askValidated(
     ask,
     prompt(
       `Reply with only ${expected}. "title" is a short descriptive title (at most 80 characters). ` +
+        '"participants" lists only names actually spoken of people taking part in the meeting, not people merely mentioned; [] if none. ' +
         '"summaryMarkdown" is an executive summary in Markdown with three "##" sections: an overview, key points, and decisions ' +
         "(headings translated to the spoken language).",
       material.slice(0, SECTION_CHARS),
@@ -100,7 +110,7 @@ export async function generateSummary(ask: Ask, transcript: string): Promise<{ t
     (raw) => summarySchema.parse(parseJson(raw)),
     expected,
   );
-  return { title: result.title.slice(0, 200), summaryMarkdown: result.summaryMarkdown };
+  return { title: result.title.slice(0, 200), participants: result.participants, summaryMarkdown: result.summaryMarkdown };
 }
 
 // ---------- Action items ----------

@@ -34,6 +34,8 @@ export const GET = route<{ id: string }>(async (req, { id }) => {
       transcript: job.result?.transcript ?? null,
       summaryMarkdown: job.result?.summaryMarkdown ?? null,
       mindMapMarkdown: job.result?.mindMapMarkdown ?? null,
+      participants: job.result?.participants ?? [],
+      transcriptStarts: job.result?.transcriptStarts ?? [],
     },
     actionItems: job.actionItems.map(({ id: itemId, position, text, assignee, dueText, isDone }) => ({
       id: itemId,

@@ -81,6 +81,9 @@ export interface JobResultView {
   transcript: string | null;
   summaryMarkdown: string | null;
   mindMapMarkdown: string | null;
+  participants: string[];
+  /** Start second of each transcript paragraph; empty for older notes. */
+  transcriptStarts: number[];
 }
 
 export interface ActionItem {

@@ -24,6 +24,17 @@ export interface Completion {
   outputTokens: number;
 }
 
+export interface Segment {
+  start: number;
+  text: string;
+}
+
+export interface Transcription {
+  text: string;
+  /** Null when the provider or model returns no timing. */
+  segments: Segment[] | null;
+}
+
 function client(baseUrl: string, apiKey: string, timeout: number): OpenAI {
   // Built-in retries are disabled so retry counts stay accurate (PRD §11).
   return new OpenAI({ baseURL: baseUrl, apiKey, timeout, maxRetries: 0, organization: null, project: null, logLevel: "off" });
@@ -47,15 +58,26 @@ export async function chatCompletion(provider: Provider, messages: ChatMessage[]
   };
 }
 
-export async function transcribe(provider: Provider, audio: Buffer, filename: string, signal?: AbortSignal): Promise<string> {
+export async function transcribe(provider: Provider, audio: Buffer, filename: string, signal?: AbortSignal): Promise<Transcription> {
   const type = filename.endsWith(".wav") ? "audio/wav" : "audio/mpeg";
-  const response = await client(provider.baseUrl, provider.apiKey, TRANSCRIPTION_TIMEOUT_MS).audio.transcriptions.create(
-    { model: provider.transcriptionModel, file: await toFile(audio, filename, { type }) },
-    { signal: bounded(TRANSCRIPTION_TIMEOUT_MS, signal) },
-  );
-  const text = (response as { text?: unknown })?.text;
+  const request = async (timed: boolean): Promise<unknown> =>
+    client(provider.baseUrl, provider.apiKey, TRANSCRIPTION_TIMEOUT_MS).audio.transcriptions.create(
+      { model: provider.transcriptionModel, file: await toFile(audio, filename, { type }), ...(timed && { response_format: "verbose_json" as const }) },
+      { signal: bounded(TRANSCRIPTION_TIMEOUT_MS, signal) },
+    );
+  // Only Whisper models return timing; others reject the format.
+  const response = /whisper/i.test(provider.transcriptionModel)
+    ? await request(true).catch((e: { status?: number }) => {
+        if (e?.status === 400) return request(false);
+        throw e;
+      })
+    : await request(false);
+  const { text, segments } = (response ?? {}) as { text?: unknown; segments?: unknown };
   if (typeof text !== "string") throw new PipelineError("INVALID_MODEL_OUTPUT");
-  return text;
+  const timed = Array.isArray(segments)
+    ? segments.filter((s): s is Segment => typeof s?.text === "string" && Number.isFinite(s.start)).map((s) => ({ start: s.start, text: s.text }))
+    : [];
+  return { text, segments: timed.length ? timed : null };
 }
 
 export async function listModels(baseUrl: string, apiKey: string, signal?: AbortSignal): Promise<string[]> {

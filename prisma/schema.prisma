@@ -170,6 +170,10 @@ model JobResult {
   summaryMarkdown        String?
   actionItemsExtractedAt DateTime?
   mindMapMarkdown        String?
+  /// Names spoken as taking part; empty for notes made before 2026-12-23.
+  participants           String[]  @default([])
+  /// Start second of each transcript paragraph, in order.
+  transcriptStarts       Int[]     @default([])
   inputTokens            Int       @default(0)
   outputTokens           Int       @default(0)
   updatedAt              DateTime  @updatedAt

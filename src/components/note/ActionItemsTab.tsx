@@ -6,9 +6,28 @@ import type { ActionItem } from "@/shared/contracts/api";
 import { api } from "@/lib/api/endpoints";
 import { cn } from "@/lib/utils";
 import { fill, useLocale } from "@/lib/i18n/locale-provider";
+import { checklistText, type DocumentHeader, type TaskLabels } from "@/lib/minutes";
+import { actionItemsDocx } from "@/lib/note-docx";
+import { actionItemsToText, textBlob } from "@/lib/note-export";
 import { Alert } from "@/components/ui/Alert";
+import { CopyButton } from "./CopyButton";
+import { DownloadButton } from "./DownloadButton";
 
-export function ActionItemsTab({ jobId, items, onChange }: { jobId: string; items: ActionItem[]; onChange: (items: ActionItem[]) => void }) {
+export function ActionItemsTab({
+  jobId,
+  title,
+  items,
+  onChange,
+  rows,
+  labels,
+}: {
+  jobId: string;
+  title: string;
+  items: ActionItem[];
+  onChange: (items: ActionItem[]) => void;
+  rows: DocumentHeader["rows"];
+  labels: TaskLabels;
+}) {
   const { t } = useLocale();
   const [saveError, setSaveError] = useState(false);
   const [saving, setSaving] = useState<Set<string>>(new Set());
@@ -28,6 +47,8 @@ export function ActionItemsTab({ jobId, items, onChange }: { jobId: string; item
   const done = items.filter((i) => i.isDone).length;
   const percent = Math.round((done / items.length) * 100);
   const sorted = [...items].sort((a, b) => a.position - b.position);
+  const header: DocumentHeader = { heading: t.actions.title, title, rows };
+  const text = checklistText(header, actionItemsToText(items, { assignee: t.actions.assignee, due: t.actions.due }));
   const progress = fill(t.actions.progressLabel, { done, total: items.length });
 
   const toggle = async (item: ActionItem) => {
@@ -52,12 +73,24 @@ export function ActionItemsTab({ jobId, items, onChange }: { jobId: string; item
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-5 py-8 sm:px-8">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t.actions.title}</h2>
-        <p className="tabular text-[12px] text-muted-foreground" aria-live="polite">
-          {progress}
-        </p>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton text={text} label={t.actions.copy} />
+          <DownloadButton
+            title={title}
+            section={t.note.actionItems}
+            label={t.common.download}
+            formats={[
+              { ext: "docx", label: t.common.formatWord, create: () => actionItemsDocx(header, { heading: "", items, labels }) },
+              { ext: "txt", label: t.common.formatText, create: () => textBlob(text) },
+            ]}
+          />
+        </div>
       </div>
+      <p className="tabular mt-3 text-[12px] text-muted-foreground" aria-live="polite">
+        {progress}
+      </p>
 
       <div
         role="progressbar"

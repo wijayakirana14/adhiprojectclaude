@@ -16,6 +16,7 @@ import { CHUNK_SECONDS, probeDuration, splitAudio } from "./audio";
 import { afterFinalState, estimateCost, failJob, type RoleUsage, type StageProviders } from "./finalize";
 import { generateActionItems, generateMindMap, generateSummary, type Ask } from "./generate";
 import { log } from "./log";
+import { groupParagraphs, type Paragraph } from "./transcript";
 
 export const MAX_RETRIES = 3;
 const BASE_BACKOFF_MS = 30_000;
@@ -129,7 +130,7 @@ async function loadProviders(): Promise<Providers> {
 }
 
 interface CachedChunk {
-  text: string;
+  paragraphs: Paragraph[];
   role: Provider["role"];
   baseUrl: string;
   model: string;
@@ -144,27 +145,27 @@ async function transcriptionStage(run: Run, providers: Providers, filePath: stri
   const chunks = await splitAudio(filePath, audioDir, run.signal);
   await run.write({ progress: 5 });
 
-  const texts: string[] = [];
+  const paragraphs: Paragraph[] = [];
   for (const [index, chunk] of chunks.entries()) {
     run.signal.throwIfAborted();
     // Finished chunks are cached so a retry doesn't pay for them again.
     const cacheFile = path.join(workDir(run.jobId), "transcripts", `${index}.json`);
     let cached = await readFile(cacheFile, "utf8").then((s) => JSON.parse(s) as CachedChunk).catch(() => null);
-    if (!cached) {
+    if (!Array.isArray(cached?.paragraphs)) {
       const audio = await readFile(chunk);
       const { value, provider } = await withFallback(providers, (p) => transcribe(p, audio, path.basename(chunk), run.signal), run.signal);
-      cached = { text: value, role: provider.role, baseUrl: provider.baseUrl, model: provider.transcriptionModel };
+      cached = { paragraphs: groupParagraphs(value.text, value.segments, index * CHUNK_SECONDS), role: provider.role, baseUrl: provider.baseUrl, model: provider.transcriptionModel };
       await writeFileAtomic(cacheFile, JSON.stringify(cached));
     }
     const seconds = index === chunks.length - 1 ? Math.max(0, duration - index * CHUNK_SECONDS) : CHUNK_SECONDS;
     await run.record("transcription", { ...providers.primary, role: cached.role, baseUrl: cached.baseUrl }, cached.model, { audioSec: Math.round(seconds) });
-    texts.push(cached.text.replace(/\u0000/g, "").trim());
+    paragraphs.push(...cached.paragraphs);
     await run.write({ progress: 5 + Math.round((50 * (index + 1)) / chunks.length) });
   }
 
-  const transcript = texts.filter(Boolean).join("\n\n");
+  const transcript = paragraphs.map((p) => p.text).join("\n\n");
   if (!transcript) throw new PipelineError("AUDIO_INVALID", "No speech was detected in the recording.");
-  await run.commitStage("transcription", { progress: 55 }, { transcript });
+  await run.commitStage("transcription", { progress: 55 }, { transcript, transcriptStarts: paragraphs.map((p) => p.start) });
   await writeFileAtomic(path.join(outputDir(run.jobId), "transcript.txt"), transcript);
   await removeDir(audioDir);
   return transcript;
@@ -194,7 +195,7 @@ async function runStages(run: Run): Promise<void> {
     await run.startStage("summary", 55);
     const summary = await generateSummary(asker("summary"), transcript);
     title = summary.title;
-    await run.commitStage("summary", { title, progress: 70 }, { summaryMarkdown: summary.summaryMarkdown });
+    await run.commitStage("summary", { title, progress: 70 }, { summaryMarkdown: summary.summaryMarkdown, participants: summary.participants });
     await writeFileAtomic(path.join(outputDir(job.id), "summary.md"), summary.summaryMarkdown);
   }
 

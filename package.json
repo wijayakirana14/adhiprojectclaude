@@ -24,6 +24,7 @@
     "bullmq": "^5.81.6",
     "busboy": "^1.6.0",
     "clsx": "^2.1.1",
+    "docx": "^9.19.0",
     "lucide-react": "^1.91.0",
     "markmap-lib": "^0.18.12",
     "markmap-view": "^0.18.12",

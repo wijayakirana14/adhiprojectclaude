@@ -31,7 +31,7 @@ RecordCraft is a web application that turns a meeting audio recording into four 
 - Speaker diarization.
 - Team workspaces, sharing, and permissions.
 - Realtime or in-browser recording.
-- Export to PDF or DOCX.
+- Export to PDF.
 - Multi-language UI.
 - Multiple admins and granular roles; there is one admin level only.
 - External object storage; v1 uses a local volume.
@@ -113,10 +113,10 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | `/auth/verify` | Magic link confirmation | ready, verifying, invalid or expired |
 | `/dashboard` | Sidebar history + dropzone | empty history, with history, delete confirmation, delete error, AI not configured, drag over, uploading, upload error |
 | `/notes/:jobId` | Progress view or result tabs | queued, processing (4 stages), retrying, failed, completed, not found |
-| `/notes/:jobId` Transcript tab | Scrollable text with copy button | default, copied |
-| `/notes/:jobId` Summary tab | Rendered Markdown | default |
-| `/notes/:jobId` Mind Map tab | Markmap canvas: zoom, pan, collapse, fit | default |
-| `/notes/:jobId` Action Items tab | Checkbox list with optional assignee and due text | default, all done, none found, save error |
+| `/notes/:jobId` Transcript tab | Header with upload date and duration, then text with a start time per paragraph (when known); copy and download (.docx or .txt) | default, copied, downloaded |
+| `/notes/:jobId` Summary tab | Minutes layout: header (upload date, duration, participants mentioned), lettered sections, follow-up table from the action items; copy and download (.docx or .txt) | default, copied, downloaded |
+| `/notes/:jobId` Mind Map tab | Markmap canvas: zoom, pan, collapse, fit; copy as text outline, download the full map as PNG | default, copied, downloaded |
+| `/notes/:jobId` Action Items tab | Checkbox list with optional assignee and due text; copy and download (.docx or .txt) | default, copied, downloaded, all done, none found, save error |
 | `/admin/login` | Email + password form | default, invalid credentials |
 | `/admin` | Queue health cards + recent jobs | default, empty, queue unavailable |
 | `/admin/jobs` | Job table with status filter | default, empty, error detail expanded |
@@ -146,6 +146,7 @@ P0 blocks the release; P1 ships in v1 but may be built after all P0 items.
 | Summary view | Executive summary rendered from Markdown | P0 |
 | Mind map viewer | Interactive Markmap with zoom, pan, collapse, fit | P0 |
 | Action items | Checkbox list; state persists | P0 |
+| Copy and download | Every output can be copied as text and downloaded: Word (`.docx`) or `.txt`, chosen by the user, for summary, transcript and action items; `.png` for the mind map; files are made in the browser | P1 |
 | Note history | Sidebar list of the user's jobs, newest first | P0 |
 | Delete note | The owner deletes a completed or failed note after a confirmation; removes its files and content, keeps usage totals | P1 |
 | Result emails | Success and failure notifications | P0 |
@@ -403,6 +404,8 @@ A job is also the user-facing "note", so there is one id from upload to result.
 | summaryMarkdown | String? | written after summary |
 | actionItemsExtractedAt | DateTime? | checkpoint, set even when zero items |
 | mindMapMarkdown | String? | written after mind map |
+| participants | String[] | names spoken as taking part; empty when none or for older notes |
+| transcriptStarts | Int[] | start second of each transcript paragraph; empty for older notes |
 | inputTokens | Int | default 0 |
 | outputTokens | Int | default 0 |
 | updatedAt | DateTime | |
@@ -497,7 +500,7 @@ Conventions:
 | GET | `/api/me` | user | - | `200 {user, aiReady, maxUploadSize}` |
 | POST | `/api/jobs` | user | `multipart/form-data`, field `file` | `202 {jobId}`; `503 AI_NOT_CONFIGURED`; `503 QUEUE_UNAVAILABLE`; `413 FILE_TOO_LARGE`; `415 UNSUPPORTED_FORMAT` |
 | GET | `/api/jobs` | user | `?cursor&limit` | `200 {items:[{id,title,status,createdAt,audioDurationSec}], nextCursor}` |
-| GET | `/api/jobs/:id` | user | - | `200 {job, result:{transcript,summaryMarkdown,mindMapMarkdown}, actionItems[]}` |
+| GET | `/api/jobs/:id` | user | - | `200 {job, result:{transcript,summaryMarkdown,mindMapMarkdown,participants[],transcriptStarts[]}, actionItems[]}` |
 | DELETE | `/api/jobs/:id` | user | - | `204`; `409 NOTE_IN_PROGRESS` while queued or processing |
 | GET | `/api/jobs/:id/status` | user | - | `200 {status, stage, progress, queuePosition, retryCount, errorCode, errorMessage}` |
 | PATCH | `/api/jobs/:id/action-items/:itemId` | user | `{isDone}` | `200 {actionItem}` |
@@ -574,8 +577,8 @@ POST /api/jobs
 | Order | Stage | Progress | Work | Output |
 |---|---|---|---|---|
 | 0 | prepare | 0-5 | Read config; ffprobe; convert to mono 16 kHz 32 kbps MP3; split into 10-minute chunks | `audioDurationSec`, chunks in `/data/work/{jobId}/` |
-| 1 | `transcription` | 5-55 | Transcribe chunks in order; progress advances per chunk | `JobResult.transcript` |
-| 2 | `summary` | 55-70 | Title plus executive summary (overview, key points, decisions) | `Job.title`, `JobResult.summaryMarkdown` |
+| 1 | `transcription` | 5-55 | Transcribe chunks in order; progress advances per chunk | `JobResult.transcript`, `transcriptStarts` |
+| 2 | `summary` | 55-70 | Title plus executive summary (overview, key points, decisions) | `Job.title`, `JobResult.summaryMarkdown`, `participants` |
 | 3 | `action_items` | 70-85 | Extract JSON array of `{text, assignee?, dueText?}` | `ActionItem` rows |
 | 4 | `mind_map` | 85-100 | Markdown heading and list hierarchy, max depth 4 | `JobResult.mindMapMarkdown` |
 
@@ -583,6 +586,7 @@ Pipeline rules:
 
 - Each stage writes `stage` and `progress` to the database so the UI reflects real state.
 - A stage whose output already exists is skipped on retry, which avoids paying for completed work twice.
+- Whisper models are asked for timed segments (`verbose_json`), grouped into paragraphs of about 45 to 90 seconds. If the provider answers 400 the same part is requested once without timing.
 - Transcripts over 48,000 characters are processed in sections and then merged, so they fit model context limits.
 - Generated content uses the language spoken in the audio; only the UI is English.
 - Model JSON is schema-validated; one repair request is allowed, then the job fails with `INVALID_MODEL_OUTPUT`.
@@ -969,7 +973,7 @@ docker compose build
 | Payment gateway and billing | Builds on `UsageEntry`; adds plans and quotas. |
 | Speaker diarization | Adds speaker labels to the transcript and assignees to action items. |
 | Object storage | Replaces the local volume and removes the single-host constraint. |
-| Export | PDF and DOCX for summary, transcript, and action items. |
+| Export | PDF for summary, transcript, and action items. |
 | Team workspace | Sharing, membership, and permissions. |
 | Retention cleanup | Scheduled deletion of old audio, work files, expired tokens, and sessions. |
 | Rate limiting | Redis-backed limits for auth and upload. |

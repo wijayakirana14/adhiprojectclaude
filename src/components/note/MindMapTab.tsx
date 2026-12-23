@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minus, MousePointer2, Network, Plus } from "lucide-react";
 import { useLocale } from "@/lib/i18n/locale-provider";
+import { mindMapPng } from "@/lib/mindmap-image";
+import { outlineToText, parseOutline } from "@/lib/note-export";
 import { Spinner } from "@/components/ui/Spinner";
+import { CopyButton } from "./CopyButton";
+import { DownloadButton } from "./DownloadButton";
 
 // Mid-tone branch colours from the Teal Treasury palette: readable on cream and on dark teal.
 const PALETTE = ["#3f7d74", "#a8842f", "#a65a4c", "#5f7f4a", "#5d7590", "#8a7a3e"];
@@ -17,8 +21,9 @@ function neutralizeHtml(md: string): string {
 
 type MarkmapInstance = { fit: () => Promise<void> | void; rescale: (scale: number) => Promise<void> | void; destroy: () => void };
 
-export function MindMapTab({ markdown }: { markdown: string }) {
+export function MindMapTab({ title, markdown }: { title: string; markdown: string }) {
   const { t } = useLocale();
+  const outline = useMemo(() => parseOutline(markdown, title), [markdown, title]);
   const svgRef = useRef<SVGSVGElement>(null);
   const mmRef = useRef<MarkmapInstance | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -116,6 +121,16 @@ export function MindMapTab({ markdown }: { markdown: string }) {
           {t.mindMap.error}
         </div>
       )}
+
+      {/* Last, so it stays usable above the loading and error covers. */}
+      <div className="absolute right-4 top-4 flex gap-2">
+        <div className="rounded-md bg-background">
+          <CopyButton text={outlineToText(outline)} label={t.mindMap.copy} />
+        </div>
+        <div className="rounded-md bg-background">
+          <DownloadButton title={title} section={t.note.mindMap} label={t.mindMap.download} formats={[{ ext: "png", label: "PNG", create: () => mindMapPng(outline) }]} />
+        </div>
+      </div>
     </div>
   );
 }

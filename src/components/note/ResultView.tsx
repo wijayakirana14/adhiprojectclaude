@@ -5,6 +5,7 @@ import { FileAudio, ListChecks } from "lucide-react";
 import type { ActionItem, JobDetail } from "@/shared/contracts/api";
 import { cn } from "@/lib/utils";
 import { fill, useLocale } from "@/lib/i18n/locale-provider";
+import type { DocumentHeader, TaskLabels } from "@/lib/minutes";
 import { TranscriptTab } from "./TranscriptTab";
 import { SummaryTab } from "./SummaryTab";
 import { MindMapTab } from "./MindMapTab";
@@ -39,6 +40,21 @@ export function ResultView({ detail }: { detail: JobDetail }) {
 
   const open = items.filter((i) => !i.isDone).length;
   const duration = formatDuration(job.audioDurationSec);
+
+  // The app knows when the recording was uploaded, not when the meeting took place.
+  const rows: DocumentHeader["rows"] = [[t.minutes.date, formatDate(job.createdAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })]];
+  if (duration) rows.push([t.minutes.duration, duration]);
+  const summaryRows: DocumentHeader["rows"] = result.participants.length ? [...rows, [t.minutes.participants, result.participants.join(", ")]] : rows;
+  const labels: TaskLabels = {
+    number: t.minutes.number,
+    task: t.minutes.task,
+    assignee: t.actions.assignee,
+    due: t.actions.due,
+    status: t.minutes.status,
+    done: t.minutes.statusDone,
+    open: t.minutes.statusOpen,
+    none: t.actions.emptyTitle,
+  };
 
   const tabs: Array<{ key: TabKey; label: string; badge?: number }> = [
     { key: "summary", label: t.note.summary },
@@ -123,10 +139,10 @@ export function ResultView({ detail }: { detail: JobDetail }) {
       </div>
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="panel-in flex-1" key={tab}>
-        {tab === "summary" && <SummaryTab markdown={result.summaryMarkdown ?? ""} />}
-        {tab === "transcript" && <TranscriptTab text={result.transcript ?? ""} />}
-        {tab === "mindmap" && <MindMapTab markdown={result.mindMapMarkdown ?? ""} />}
-        {tab === "actions" && <ActionItemsTab jobId={job.id} items={items} onChange={setItems} />}
+        {tab === "summary" && <SummaryTab title={job.title} markdown={result.summaryMarkdown ?? ""} items={items} rows={summaryRows} labels={labels} />}
+        {tab === "transcript" && <TranscriptTab title={job.title} text={result.transcript ?? ""} starts={result.transcriptStarts} rows={rows} />}
+        {tab === "mindmap" && <MindMapTab title={job.title} markdown={result.mindMapMarkdown ?? ""} />}
+        {tab === "actions" && <ActionItemsTab jobId={job.id} title={job.title} items={items} onChange={setItems} rows={rows} labels={labels} />}
       </div>
     </div>
   );

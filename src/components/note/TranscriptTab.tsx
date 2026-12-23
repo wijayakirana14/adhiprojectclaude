@@ -4,26 +4,33 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { countWords } from "@/lib/format";
 import { fill, useLocale } from "@/lib/i18n/locale-provider";
+import { transcriptParagraphs, transcriptText, type DocumentHeader } from "@/lib/minutes";
+import { transcriptDocx } from "@/lib/note-docx";
+import { textBlob } from "@/lib/note-export";
 import { CopyButton } from "./CopyButton";
+import { DocumentHeading } from "./DocumentHeading";
+import { DownloadButton } from "./DownloadButton";
 
 function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Plain text only: model output is never interpreted as HTML (PRD §12). */
-export function TranscriptTab({ text }: { text: string }) {
+export function TranscriptTab({ title, text, starts, rows }: { title: string; text: string; starts: number[]; rows: DocumentHeader["rows"] }) {
   const { t, formatNumber } = useLocale();
   const [query, setQuery] = useState("");
   const [hit, setHit] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const paragraphs = useMemo(() => text.split(/\n{2,}/).filter((p) => p.trim()), [text]);
+  const paragraphs = useMemo(() => transcriptParagraphs(text, starts), [text, starts]);
+  const header: DocumentHeader = { heading: t.minutes.transcriptHeading, title, rows };
+  const documentText = transcriptText(header, paragraphs);
   const q = query.trim();
   const re = useMemo(() => (q ? new RegExp(`(${escapeRegExp(q)})`, "gi") : null), [q]);
 
   const total = useMemo(() => {
     if (!re) return 0;
-    return paragraphs.reduce((n, p) => n + (p.match(re)?.length ?? 0), 0);
+    return paragraphs.reduce((n, p) => n + (p.text.match(re)?.length ?? 0), 0);
   }, [paragraphs, re]);
 
   useEffect(() => setHit(0), [q]);
@@ -63,7 +70,19 @@ export function TranscriptTab({ text }: { text: string }) {
           {t.transcript.title}
           <span className="tabular ml-2 font-normal normal-case tracking-normal">{fill(t.transcript.words, { count: formatNumber(countWords(text)) })}</span>
         </h2>
-        <CopyButton text={text} label={t.transcript.copy} disabled={!text.trim()} />
+        <div className="flex flex-wrap gap-2">
+          <CopyButton text={documentText} label={t.transcript.copy} disabled={!text.trim()} />
+          <DownloadButton
+            title={title}
+            section={t.note.transcript}
+            label={t.common.download}
+            disabled={!text.trim()}
+            formats={[
+              { ext: "docx", label: t.common.formatWord, create: () => transcriptDocx(header, paragraphs) },
+              { ext: "txt", label: t.common.formatText, create: () => textBlob(documentText) },
+            ]}
+          />
+        </div>
       </div>
 
       {paragraphs.length > 0 && (
@@ -133,11 +152,18 @@ export function TranscriptTab({ text }: { text: string }) {
         </div>
       )}
 
+      {paragraphs.length > 0 && (
+        <div className="mt-3">
+          <DocumentHeading header={header} />
+        </div>
+      )}
+
       <div ref={listRef} aria-label={t.transcript.textLabel} className="mt-3 flex flex-col gap-1">
         {paragraphs.length ? (
           paragraphs.map((p, i) => (
             <p key={i} className="whitespace-pre-wrap rounded-md border-l-2 border-transparent py-2 pl-3 pr-2 text-[14.5px] leading-7 text-foreground/90 hover:bg-muted/50">
-              {renderParagraph(p)}
+              {p.time && <span className="tabular mr-2 text-[12.5px] font-semibold text-muted-foreground">[{p.time}]</span>}
+              {renderParagraph(p.text)}
             </p>
           ))
         ) : (

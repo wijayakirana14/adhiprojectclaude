@@ -359,6 +359,8 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
           transcript: doneAll ? TRANSCRIPT : null,
           summaryMarkdown: doneAll ? SUMMARY : null,
           mindMapMarkdown: doneAll ? MINDMAP(titleOf(j, d)) : null,
+          participants: doneAll ? ["Sekar", "Bima"] : [],
+          transcriptStarts: doneAll ? TRANSCRIPT.split("\n\n").map((_, i) => i * 67) : [],
         },
         actionItems: doneAll ? items(j) : [],
       });
