@@ -46,6 +46,14 @@ export const en = {
   login: {
     emailStageTitle: "Sign in to your workspace",
     emailStageHint: "We'll email you a sign-in link and a 6-digit code. No password needed.",
+    chooseHint: "Use your Google account, or enter your email to get a sign-in code. No password needed.",
+    googleOnlyHint: "Use your Google account to continue. Sign-in by email code isn't available right now.",
+    google: "Continue with Google",
+    googleOpening: "Opening Google…",
+    or: "or",
+    googleCancelled: "Google sign-in was cancelled. Try again or use your email.",
+    googleUnverified: "This Google account isn't a Gmail or Google Workspace account. Enter your email to get a code.",
+    googleFailed: "We couldn't sign you in with Google. Try again or use your email.",
     emailLabel: "Email",
     emailPlaceholder: "name@company.com",
     invalidEmail: "Enter a valid email address.",
@@ -414,7 +422,7 @@ export const en = {
       items: [
         ["Formats and limits", "MP3, M4A, WAV or MPEG files up to 100 MB, and recordings up to 4 hours long."],
         ["Passwordless sign-in", "Sign in with a link or a 6-digit code sent to your email. There's no password to remember."],
-        ["Private by default", "Notes belong to your account only. Nobody else can open them, including the service admin."],
+        ["Private by default", "In the app, notes open only from your account, and the admin panel doesn't show their content. The privacy policy has the details."],
       ],
       tag: "Good to know",
     },
@@ -431,7 +439,7 @@ export const en = {
       columns: [
         { title: "Product", links: [["Overview", "#product"], ["Features", "#features"], ["How it works", "#workflow"]] },
         { title: "Workspace", links: [["Sign in", "/login"], ["My notes", "/dashboard"], ["New note", "/dashboard"]] },
-        { title: "Help", links: [["Formats and limits", "#faq"], ["Sign-in", "#faq"], ["Privacy", "#faq"]] },
+        { title: "Help", links: [["Formats and limits", "#faq"], ["Sign-in", "#faq"], ["Privacy", "/privacy"]] },
       ],
       builtWith: "Built with Next.js, PostgreSQL and Markmap.",
     },

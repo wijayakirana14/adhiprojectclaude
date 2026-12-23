@@ -8,6 +8,7 @@ import { ApiError, MOCK_API } from "@/lib/api/client";
 import { fill, useLocale } from "@/lib/i18n/locale-provider";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { GoogleIcon } from "@/components/ui/GoogleIcon";
 import { Spinner } from "@/components/ui/Spinner";
 import { AuthHeading, AuthLayout } from "@/components/user/AuthLayout";
 import { OtpInput } from "@/components/user/OtpInput";
@@ -21,6 +22,10 @@ export function LoginFlow() {
   const router = useRouter();
   const { t } = useLocale();
   const [step, setStep] = useState<Step>("loading");
+  const [emailReady, setEmailReady] = useState(true);
+  const [googleReady, setGoogleReady] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -34,9 +39,39 @@ export function LoginFlow() {
   useEffect(() => {
     api
       .publicStatus()
-      .then((s) => setStep(s.emailReady ? "email" : "notReady"))
+      .then((s) => {
+        setEmailReady(s.emailReady);
+        setGoogleReady(s.googleReady);
+        setStep(s.emailReady || s.googleReady ? "email" : "notReady");
+      })
       .catch(() => setStep("email"));
   }, []);
+
+  // The Google callback reports problems as /login?error=…; read once, then clean the address bar.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (!code) return;
+    setGoogleError(code);
+    history.replaceState(null, "", window.location.pathname);
+  }, []);
+
+  // Coming back with the browser's Back button can restore the page with the button still busy.
+  useEffect(() => {
+    const reset = () => setGoogleBusy(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
+  const continueWithGoogle = async () => {
+    setGoogleBusy(true);
+    setGoogleError(null);
+    if (!MOCK_API) {
+      window.location.assign("/api/auth/google");
+      return;
+    }
+    await api.googleDemo();
+    router.replace("/dashboard");
+  };
 
   useEffect(() => {
     if (cooldownUntil <= Date.now()) return;
@@ -55,6 +90,7 @@ export function LoginFlow() {
     setEmailError(null);
     setSending(true);
     setSendError(null);
+    setGoogleError(null);
     try {
       await api.requestLogin(clean);
       setCode("");
@@ -63,7 +99,10 @@ export function LoginFlow() {
       setNow(Date.now());
       setStep("code");
     } catch (e) {
-      if (e instanceof ApiError && e.code === "EMAIL_NOT_CONFIGURED") setStep("notReady");
+      if (e instanceof ApiError && e.code === "EMAIL_NOT_CONFIGURED") {
+        setEmailReady(false);
+        if (!googleReady) setStep("notReady");
+      }
       else if (e instanceof ApiError && e.code === "RESEND_COOLDOWN") setSendError(t.login.cooldown);
       else setSendError(t.login.sendFailed);
     } finally {
@@ -96,6 +135,8 @@ export function LoginFlow() {
   );
 
   const expired = codeError?.kind === "expired";
+  const googleErrorText =
+    googleError === "google_cancelled" ? t.login.googleCancelled : googleError === "google_unverified" ? t.login.googleUnverified : t.login.googleFailed;
   const [hintBefore, hintAfter] = t.login.codeStageHint.split("{email}");
 
   return (
@@ -116,6 +157,31 @@ export function LoginFlow() {
       )}
 
       {step === "email" && (
+        <>
+          <AuthHeading title={t.login.emailStageTitle}>
+            {!googleReady ? t.login.emailStageHint : emailReady ? t.login.chooseHint : t.login.googleOnlyHint}
+          </AuthHeading>
+
+          {googleError && <Alert className="mt-5">{googleErrorText}</Alert>}
+
+          {googleReady && (
+            <Button variant="secondary" size="lg" block className="mt-6" loading={googleBusy} onClick={() => void continueWithGoogle()}>
+              {!googleBusy && <GoogleIcon className="size-[18px]" />}
+              {googleBusy ? t.login.googleOpening : t.login.google}
+            </Button>
+          )}
+
+          {googleReady && emailReady && (
+            <div className="mt-5 flex items-center gap-3 text-[12px] text-muted-foreground">
+              <span aria-hidden className="h-px flex-1 bg-border" />
+              {t.login.or}
+              <span aria-hidden className="h-px flex-1 bg-border" />
+            </div>
+          )}
+        </>
+      )}
+
+      {step === "email" && emailReady && (
         <form
           noValidate
           onSubmit={(e) => {
@@ -123,11 +189,9 @@ export function LoginFlow() {
             void sendCode();
           }}
         >
-          <AuthHeading title={t.login.emailStageTitle}>{t.login.emailStageHint}</AuthHeading>
-
           {sendError && <Alert className="mt-5">{sendError}</Alert>}
 
-          <div className="mt-6">
+          <div className={googleReady ? "mt-4" : "mt-6"}>
             <label htmlFor="email" className="text-sm font-medium text-ink">
               {t.login.emailLabel}
             </label>

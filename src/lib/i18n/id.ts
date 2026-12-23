@@ -48,6 +48,14 @@ export const id: Dictionary = {
   login: {
     emailStageTitle: "Masuk ke ruang kerja Anda",
     emailStageHint: "Kami akan mengirim tautan masuk dan kode 6 digit ke email Anda. Tanpa kata sandi.",
+    chooseHint: "Gunakan akun Google, atau masukkan email untuk menerima kode masuk. Tanpa kata sandi.",
+    googleOnlyHint: "Gunakan akun Google untuk melanjutkan. Masuk dengan kode email sedang tidak tersedia.",
+    google: "Lanjutkan dengan Google",
+    googleOpening: "Membuka Google…",
+    or: "atau",
+    googleCancelled: "Proses masuk dengan Google dibatalkan. Coba lagi atau gunakan email.",
+    googleUnverified: "Akun Google ini bukan akun Gmail atau Google Workspace. Masukkan email Anda untuk menerima kode.",
+    googleFailed: "Tidak dapat masuk dengan Google. Coba lagi atau gunakan email.",
     emailLabel: "Email",
     emailPlaceholder: "nama@perusahaan.com",
     invalidEmail: "Masukkan alamat email yang valid.",
@@ -416,7 +424,7 @@ export const id: Dictionary = {
       items: [
         ["Format dan batas", "File MP3, M4A, WAV, atau MPEG maksimal 100 MB, dengan durasi rekaman hingga 4 jam."],
         ["Masuk tanpa kata sandi", "Masuk dengan tautan atau kode 6 digit yang dikirim ke email Anda. Tidak ada kata sandi yang perlu diingat."],
-        ["Privat sejak awal", "Catatan hanya milik akun Anda. Tidak ada orang lain yang bisa membukanya, termasuk admin layanan."],
+        ["Privat sejak awal", "Di aplikasi, catatan hanya bisa dibuka dari akun Anda, dan panel admin tidak menampilkan isinya. Selengkapnya ada di kebijakan privasi."],
       ],
       tag: "Perlu diketahui",
     },
@@ -433,7 +441,7 @@ export const id: Dictionary = {
       columns: [
         { title: "Produk", links: [["Gambaran", "#product"], ["Fitur", "#features"], ["Cara kerja", "#workflow"]] },
         { title: "Ruang kerja", links: [["Masuk", "/login"], ["Catatan saya", "/dashboard"], ["Catatan baru", "/dashboard"]] },
-        { title: "Bantuan", links: [["Format dan batas", "#faq"], ["Cara masuk", "#faq"], ["Privasi", "#faq"]] },
+        { title: "Bantuan", links: [["Format dan batas", "#faq"], ["Cara masuk", "#faq"], ["Privasi", "/privacy"]] },
       ],
       builtWith: "Dibangun dengan Next.js, PostgreSQL, dan Markmap.",
     },

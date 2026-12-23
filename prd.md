@@ -41,7 +41,7 @@ RecordCraft is a web application that turns a meeting audio recording into four 
 
 | Role | Who | Authentication | Can do | Cannot do |
 |---|---|---|---|---|
-| End user | Anyone who records meetings | Passwordless: magic link or 6-digit OTP | Upload audio, track progress, read results, check action items, browse own history | See other users' data, access `/admin` |
+| End user | Anyone who records meetings | Passwordless: Google account, magic link or 6-digit OTP | Upload audio, track progress, read results, check action items, browse own history | See other users' data, access `/admin` |
 | Admin | Operator of the deployment | Email + password, fully separate from end-user auth | Configure AI and Resend, test configuration, view jobs, usage, email log, queue health | Read note content (transcript, summary, mind map, action items) |
 
 The two roles use separate tables, session cookies, and route guards, so a flaw in one auth path does not grant access through the other.
@@ -54,7 +54,9 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 [Landing /]
      |
      v
-[/login] -- Resend not configured --> [State: "Service not ready"] (form hidden)
+[/login] -- Resend and Google both not configured --> [State: "Service not ready"] (form hidden)
+     |
+     +-- "Continue with Google" (when configured) -> Google -> [/dashboard]
      |
      | enter email -> "Send code"
      v
@@ -106,7 +108,8 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | Route | Screen | Required states |
 |---|---|---|
 | `/` | Landing with one CTA to `/login` | default; signed-in users redirect to `/dashboard` |
-| `/login` | Email form, then OTP input | ready, service not ready, sending, code sent, send failed, wrong code, expired |
+| `/login` | Google button (when configured) and email form, then OTP input | ready, Google cancelled, Google failed, Google address not accepted, service not ready, sending, code sent, send failed, wrong code, expired |
+| `/privacy` | Public privacy policy, Indonesian and English | default |
 | `/auth/verify` | Magic link confirmation | ready, verifying, invalid or expired |
 | `/dashboard` | Sidebar history + dropzone | empty history, with history, AI not configured, drag over, uploading, upload error |
 | `/notes/:jobId` | Progress view or result tabs | queued, processing (4 stages), retrying, failed, completed, not found |
@@ -130,7 +133,8 @@ P0 blocks the release; P1 ships in v1 but may be built after all P0 items.
 | Feature | Description | Priority |
 |---|---|---|
 | Passwordless auth | One email containing a magic link and a 6-digit OTP; single use; 10-minute expiry; max 5 OTP attempts | P0 |
-| Service-not-ready state | Login page shows a clear state instead of erroring when Resend is unconfigured | P0 |
+| Google sign-in | Optional alternative to the email code; the same address maps to the same account | P1 |
+| Service-not-ready state | Login page shows a clear state instead of erroring when neither Resend nor Google is configured | P0 |
 | Audio upload | Dropzone; mp3, m4a, wav, mpeg; max `MAX_UPLOAD_SIZE` (default 100 MB); streamed to disk | P0 |
 | Upload guard | Upload rejected with an explicit message when AI is unconfigured; no job created | P0 |
 | Processing pipeline | Worker runs transcription, summary, action items, mind map | P0 |
@@ -476,7 +480,9 @@ Conventions:
 | Method | Path | Auth | Request | Response |
 |---|---|---|---|---|
 | GET | `/api/health` | none | - | `200 {ok}`; `503` if db or redis is down |
-| GET | `/api/public/status` | none | - | `200 {emailReady}` |
+| GET | `/api/public/status` | none | - | `200 {emailReady, googleReady}` |
+| GET | `/api/auth/google` | none | - | `302` to Google |
+| GET | `/api/auth/google/callback` | none | `?code&state` | `302 /dashboard` + cookie; `302 /login?error=google_cancelled\|google_unverified\|google_failed` |
 | POST | `/api/auth/request` | none | `{email}` | `200 {ok}`; `503 EMAIL_NOT_CONFIGURED`; `502 EMAIL_SEND_FAILED` |
 | POST | `/api/auth/verify-otp` | none | `{email, code}` | `200 {user}` + cookie; `400 INVALID_CODE`; `410 CODE_EXPIRED` |
 | POST | `/api/auth/verify-link` | none | `{token}` | `200 {user}` + cookie; `410 LINK_EXPIRED` |
@@ -532,6 +538,8 @@ Environment variables are for bootstrap and connectivity only. AI and Resend set
 | `ADMIN_PASSWORD` | First admin password, min 12 characters | migrate | `CHANGE_ME_long_password` |
 | `WORKER_CONCURRENCY` | Parallel pipeline jobs, default 2 | worker | `2` |
 | `MAX_UPLOAD_SIZE` | Upload limit in bytes, default 104857600 | web | `104857600` |
+| `PRIVACY_CONTACT_EMAIL` | Contact address shown publicly on `/privacy` | web | `privacy@example.com` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional; both enable Google sign-in | web | from Google Cloud Console |
 | `POSTGRES_PASSWORD` | Initializes the database container; must match `DATABASE_URL` | db | `CHANGE_ME` |
 
 `POSTGRES_PASSWORD` is required by the official postgres image and is not read by application code. `POSTGRES_USER` and `POSTGRES_DB` are fixed to `notetaker` in `docker-compose.yml`.
@@ -690,6 +698,7 @@ Results are kept as the BullMQ return value for 10 minutes; tasks time out after
 
 - Login tokens are single use, expire after 10 minutes, and are consumed atomically; a new request invalidates earlier ones.
 - The magic link is `{APP_URL}/auth/verify#token=...` and requires a button click, so email scanners cannot consume it and the token stays out of server logs.
+- Google sign-in uses the authorization code flow with PKCE, state and nonce. Only verified Gmail and Google Workspace addresses are accepted, because Google does not vouch for current ownership of other addresses.
 - A 60-second resend cooldown applies per email address.
 - `/api/auth/request` responds identically for new and existing addresses, which prevents account enumeration.
 - Admin passwords are hashed with argon2id.
@@ -898,7 +907,7 @@ docker compose build
 
 - [ ] A new email receives one message containing both a magic link and a 6-digit code, and either one signs in.
 - [ ] A used or expired link or code is rejected; a sixth OTP attempt fails even with the correct code.
-- [ ] With Resend unconfigured, `/login` shows "service not ready" and no request returns 500.
+- [ ] With Resend and Google unconfigured, `/login` shows "service not ready" and no request returns 500.
 - [ ] A user session cannot access admin endpoints, and an admin session cannot access user endpoints.
 
 ### Upload
@@ -966,9 +975,9 @@ docker compose build
 
 ## 17. Deployment Status & Next Steps
 
-Last updated: 2026-12-22. This section is a working note, not part of the binding contract.
+Last updated: 2026-12-23. This section is a working note, not part of the binding contract.
 
-### Current state: full version deployed, email working, AI provider not configured
+### Current state: full version deployed, email and AI provider working
 
 - `https://recordcraft.biz.id` runs the full stack on a VPS bought through SumoPod (Tencent Cloud, Jakarta, Ubuntu 24.04, 2 vCPU, 4 GB RAM). `www` redirects to the root domain. Certificates come from Let's Encrypt through Traefik.
 - Dokploy project `RecordCraft`, compose service `app`, builds branch `main` of the public GitHub repository. The custom deploy command gates the swap on a successful migration (section 13).
@@ -977,16 +986,18 @@ Last updated: 2026-12-22. This section is a working note, not part of the bindin
 - `WORKER_CONCURRENCY` is 1 instead of the default 2 because of the 4 GB RAM.
 - DNS is managed in the GRIV Cloud cPanel Zone Editor. The root A record points to the VPS; `mail` and the MX record stay on the cPanel server (`82.197.71.33`).
 - Resend is configured. The sender domain `recordcraft.biz.id` is verified (region Tokyo) through three records in the cPanel zone: `resend._domainkey` (TXT), `rsend` and `send` (CNAME). The test email was received on 2026-12-22.
+- Backups: `/usr/local/sbin/recordcraft-backup` runs daily at 02:30 (UTC+8) through `recordcraft-backup.timer` and keeps the newest 7 in `/var/backups/recordcraft`. Each holds `db.dump` (`pg_restore` format) and `data/` (uploads and outputs). The encryption key is not included.
 - The old static demo files are still in the cPanel `public_html` but are no longer served on the domain. Pointing the root A record back to `82.197.71.33` restores the demo.
 
 ### Remaining steps
 
 - [x] Configure Resend in `/admin/settings` and send a test email.
-- [ ] Configure the primary AI provider, test it and save. Until then uploads are refused.
-- [ ] Sign in as a user and process a short recording end to end.
+- [x] Configure the primary AI provider (Groq), test it and save.
+- [x] Sign in as a user and process a short recording end to end (458 s of audio, 2026-12-22).
 - [ ] Verify the remaining acceptance criteria in section 15, including the failed-migration test and a 100 MB upload.
 - [ ] Set up automatic redeploy on push (a webhook or the GitHub app); the plain Git source does not trigger by itself.
-- [ ] Set up backups for PostgreSQL and the `appdata` volume.
+- [x] Set up daily backups for PostgreSQL and the `appdata` volume on the VPS; restore of both tested on 2026-12-23.
+- [ ] Copy the backups to a location outside the VPS.
 
 Secrets MUST NOT be written in this file; they belong in Dokploy or the admin UI.
 

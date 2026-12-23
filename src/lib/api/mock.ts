@@ -253,7 +253,7 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
   const adminGuard = () => (s.adminEmail ? null : fail(401, "UNAUTHORIZED", "Please sign in as admin."));
 
   // Public
-  if (method === "GET" && p === "/api/public/status") return ok({ emailReady: !!s.email });
+  if (method === "GET" && p === "/api/public/status") return ok({ emailReady: !!s.email, googleReady: true });
 
   if (method === "POST" && p === "/api/auth/request") {
     if (!s.email) return fail(503, "EMAIL_NOT_CONFIGURED", "Email delivery is not configured.");
@@ -282,6 +282,12 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
     pend.consumed = true;
     s.userEmail = email;
     return ok({ user: { id: "u_" + email, email } });
+  }
+
+  // Stands in for the redirect to Google, which has no backend in demo mode.
+  if (method === "POST" && p === "/api/auth/google-demo") {
+    s.userEmail = "dana@gmail.com";
+    return ok({ user: { id: "u_dana@gmail.com", email: s.userEmail } });
   }
 
   if (method === "POST" && p === "/api/auth/verify-link") {

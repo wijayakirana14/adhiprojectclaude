@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APIConnectionTimeoutError, APIError } from "openai";
+import { emailFromIdToken, GoogleError, newAttempt, packAttempt, unpackAttempt } from "../src/app/api/_lib/google";
 import { matchesMagicBytes } from "../src/app/api/_lib/upload";
 import type { Provider } from "../src/shared/ai/client";
 import { classifyProviderError, PipelineError } from "../src/shared/ai/errors";
@@ -104,4 +105,30 @@ test("mind maps are limited to 4 levels with one root", () => {
   assert.equal(map, "# Root\n## A\n- b\n  - c\n## D\n- e");
   assert.equal(normalizeMindMap("## A\n- b\n## C", "Title"), "# Title\n## A\n- b\n## C");
   assert.equal(normalizeMindMap("no structure at all", "T"), null);
+});
+
+const idToken = (claims: Record<string, unknown>) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
+const goodClaims = { iss: "https://accounts.google.com", aud: "client", exp: 2_000, nonce: "n", email: "Dana@Gmail.com", email_verified: true };
+const readGoogle = (over: Record<string, unknown> = {}) => emailFromIdToken(idToken({ ...goodClaims, ...over }), "client", "n", 1_000_000);
+const googleCode = (code: string) => (e: unknown) => e instanceof GoogleError && e.code === code;
+
+test("Google sign-in accepts Gmail and Workspace addresses only", () => {
+  assert.equal(readGoogle(), "dana@gmail.com");
+  assert.equal(readGoogle({ email: "dana@company.com", hd: "company.com" }), "dana@company.com");
+  assert.throws(() => readGoogle({ email: "dana@company.com" }), googleCode("google_unverified"));
+  assert.throws(() => readGoogle({ email: "dana@notgmail.com" }), googleCode("google_unverified"));
+  assert.throws(() => readGoogle({ email_verified: false }), googleCode("google_unverified"));
+});
+
+test("Google id_tokens with the wrong issuer, audience, nonce or expiry are rejected", () => {
+  for (const over of [{ iss: "https://evil.example" }, { aud: "other" }, { nonce: "x" }, { exp: 999 }, { email: undefined }]) {
+    assert.throws(() => readGoogle(over), googleCode("google_failed"));
+  }
+  assert.throws(() => emailFromIdToken("garbage", "client", "n"), googleCode("google_failed"));
+});
+
+test("Google attempts survive the cookie round-trip and malformed cookies are refused", () => {
+  const attempt = newAttempt();
+  assert.deepEqual(unpackAttempt(packAttempt(attempt)), attempt);
+  for (const bad of [undefined, "", "a.b", "a..c", "a.b.c.d"]) assert.equal(unpackAttempt(bad), null);
 });

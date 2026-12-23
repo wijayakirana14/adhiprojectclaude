@@ -45,6 +45,8 @@ export const api = {
   verifyLink: (token: string) => request<{ user: User }>("POST", "/api/auth/verify-link", { token }),
 
   // User
+  /** Demo mode only; the real flow navigates to /api/auth/google. */
+  googleDemo: () => request<{ user: User }>("POST", "/api/auth/google-demo"),
   logout: () => request<void>("POST", "/api/auth/logout"),
   me: () => request<Me>("GET", "/api/me"),
   listJobs: (cursor?: string | null, limit = 25) => request<Page<JobListItem>>("GET", `/api/jobs${qs({ cursor, limit })}`),

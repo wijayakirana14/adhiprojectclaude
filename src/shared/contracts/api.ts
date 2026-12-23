@@ -37,6 +37,7 @@ export interface Page<T> {
 // ---------- Public ----------
 export interface PublicStatus {
   emailReady: boolean;
+  googleReady: boolean;
 }
 
 export interface User {

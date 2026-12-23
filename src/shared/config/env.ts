@@ -35,6 +35,14 @@ export const env = {
   /** Public origin without a trailing slash. */
   appUrl: () => required("APP_URL").replace(/\/+$/, ""),
   appOrigin: () => new URL(required("APP_URL")).origin,
+  /** Optional. Google sign-in is offered only when both values are set. */
+  google: () => {
+    const id = process.env.GOOGLE_CLIENT_ID?.trim();
+    const secret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+    return id && secret ? { id, secret } : null;
+  },
+  /** Optional. Public contact address shown on /privacy. */
+  privacyContact: () => process.env.PRIVACY_CONTACT_EMAIL?.trim() || null,
   maxUploadSize: () => positiveInt(process.env.MAX_UPLOAD_SIZE, DEFAULT_MAX_UPLOAD_SIZE),
   workerConcurrency: () => positiveInt(process.env.WORKER_CONCURRENCY, 2),
   /** `/data` in every deployment; overridable for local development only. */

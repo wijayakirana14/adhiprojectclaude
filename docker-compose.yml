@@ -53,6 +53,9 @@ services:
       REDIS_URL: ${REDIS_URL}
       APP_URL: ${APP_URL}
       MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-104857600}
+      PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     expose: ["3000"]
     volumes: ["appdata:/data"]
     networks: [default, dokploy-network]
