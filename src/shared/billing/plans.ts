@@ -15,7 +15,7 @@ export const FREE_QUOTA_SEC = HOUR;
 export const PLANS: Record<PlanCode, Plan> = {
   PACK: { priceIdr: 25_000, quotaSec: 5 * HOUR, days: 90 },
   PERSONAL: { priceIdr: 49_000, quotaSec: 10 * HOUR, days: 30 },
-  PRO: { priceIdr: 99_000, quotaSec: 25 * HOUR, days: 30 },
+  PRO: { priceIdr: 119_000, quotaSec: 25 * HOUR, days: 30 },
 };
 
 export const PLAN_CODES = Object.keys(PLANS) as [PlanCode, ...PlanCode[]];

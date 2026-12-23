@@ -151,7 +151,7 @@ P0 blocks the release; P1 ships in v1 but may be built after all P0 items.
 | Copy and download | Every output can be copied as text and downloaded: Word (`.docx`) or `.txt`, chosen by the user, for summary, transcript and action items; `.png` for the mind map; files are made in the browser | P1 |
 | Note history | Sidebar list of the user's jobs, newest first | P0 |
 | Recording quota | 1 free hour per calendar month (Asia/Jakarta) plus purchased plans; checked before a job is created, charged only on completion | P1 |
-| Plans | One-time pack (5 h, 90 days, Rp25,000), Personal (10 h, 30 days, Rp49,000), Pro (25 h, 30 days, Rp99,000); all features in every plan; no automatic renewal | P1 |
+| Plans | One-time pack (5 h, 90 days, Rp25,000), Personal (10 h, 30 days, Rp49,000), Pro (25 h, 30 days, Rp119,000); all features in every plan; no automatic renewal | P1 |
 | Plan activation | The admin activates or cancels a plan for an account | P1 |
 | Delete note | The owner deletes a completed or failed note after a confirmation; removes its files and content, keeps usage totals | P1 |
 | Result emails | Success and failure notifications | P0 |
