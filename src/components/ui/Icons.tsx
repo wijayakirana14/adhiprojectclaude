@@ -26,6 +26,7 @@ export const IconCheck = (p: P) => (<svg {...s(p)} strokeWidth={2.2}><path d="M5
 export const IconX = (p: P) => (<svg {...s(p)}><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6M15 9l-6 6" /></svg>);
 export const IconRetry = (p: P) => (<svg {...s(p)} strokeWidth={2}><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 5v6h-6" /></svg>);
 export const IconMail = (p: P) => (<svg {...s(p)}><path d="M3 7l9 6 9-6" /><rect x="3" y="5" width="18" height="14" rx="2" /></svg>);
+export const IconCard = (p: P) => (<svg {...s(p)}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></svg>);
 export const IconMenu = (p: P) => (<svg {...s(p)} strokeWidth={2}><path d="M4 7h16M4 12h16M4 17h16" /></svg>);
 export const IconClose = (p: P) => (<svg {...s(p)} strokeWidth={2}><path d="M6 6l12 12M18 6L6 18" /></svg>);
 export const IconGrid = (p: P) => (<svg {...s(p)}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>);

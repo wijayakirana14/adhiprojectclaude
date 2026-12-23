@@ -6,13 +6,18 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: ErrorCode;
   readonly attemptsLeft?: number;
+  /** Set on QUOTA_EXCEEDED. */
+  readonly neededSec?: number | null;
+  readonly availableSec?: number;
 
-  constructor(status: number, code: ErrorCode, message: string, attemptsLeft?: number) {
+  constructor(status: number, code: ErrorCode, message: string, extra: Pick<ApiErrorBody["error"], "attemptsLeft" | "neededSec" | "availableSec"> = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
-    this.attemptsLeft = attemptsLeft;
+    this.attemptsLeft = extra.attemptsLeft;
+    this.neededSec = extra.neededSec;
+    this.availableSec = extra.availableSec;
   }
 }
 
@@ -25,7 +30,7 @@ export interface RawResponse {
 
 function toError(res: RawResponse): ApiError {
   const err = (res.body as ApiErrorBody | null)?.error;
-  if (err) return new ApiError(res.status, err.code, err.message, err.attemptsLeft);
+  if (err) return new ApiError(res.status, err.code, err.message, err);
   return new ApiError(res.status, res.status === 404 ? "NOT_FOUND" : "UNKNOWN", "Something went wrong. Please try again.");
 }
 

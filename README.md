@@ -60,6 +60,7 @@ openssl rand -hex 16        # ADMIN_PASSWORD (must be at least 12 characters)
 | `WORKER_CONCURRENCY` | optional, default `2` |
 | `MAX_UPLOAD_SIZE` | optional, default `104857600` (100 MB) |
 | `PRIVACY_CONTACT_EMAIL` | contact address shown publicly on `/privacy` |
+| `BILLING_CONTACT` | optional; WhatsApp number or email for buying plans, shown on `/billing`; empty keeps sales closed |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional; both enable "Continue with Google". Create a *Web application* OAuth client in Google Cloud Console with the redirect URI `<APP_URL>/api/auth/google/callback` |
 
    Do **not** set `NEXT_PUBLIC_MOCK_API` or `DATA_DIR`. AI and Resend settings are *not* environment

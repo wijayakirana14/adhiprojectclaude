@@ -43,6 +43,14 @@ export const env = {
   },
   /** Optional. Public contact address shown on /privacy. */
   privacyContact: () => process.env.PRIVACY_CONTACT_EMAIL?.trim() || null,
+  /** Optional. A WhatsApp number or an email address; purchases are closed without it. */
+  billingContact: (): { kind: "whatsapp" | "email"; value: string } | null => {
+    const raw = process.env.BILLING_CONTACT?.trim() ?? "";
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return { kind: "email", value: raw };
+    // 0812… is the local form of 62812…, which wa.me requires.
+    const digits = raw.replace(/\D/g, "").replace(/^0/, "62");
+    return digits.length >= 9 && digits.length <= 15 ? { kind: "whatsapp", value: digits } : null;
+  },
   maxUploadSize: () => positiveInt(process.env.MAX_UPLOAD_SIZE, DEFAULT_MAX_UPLOAD_SIZE),
   workerConcurrency: () => positiveInt(process.env.WORKER_CONCURRENCY, 2),
   /** `/data` in every deployment; overridable for local development only. */

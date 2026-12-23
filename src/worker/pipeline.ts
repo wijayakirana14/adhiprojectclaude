@@ -7,6 +7,7 @@ import { UnrecoverableError } from "bullmq";
 import { chatCompletion, transcribe, type ChatMessage, type Provider } from "../shared/ai/client";
 import { PipelineError, toPipelineError } from "../shared/ai/errors";
 import { withFallback, type Providers } from "../shared/ai/fallback";
+import { chargeUsage } from "../shared/billing/quota";
 import { loadAiRows } from "../shared/config/loaders";
 import { decryptSecret } from "../shared/crypto";
 import { db } from "../shared/db";
@@ -221,7 +222,7 @@ async function complete(run: Run): Promise<void> {
   const rows = Object.values(await loadAiRows()).filter((r) => r !== null);
   await run.write({ status: "completed", stage: "mind_map", progress: 100, finishedAt: new Date(), errorCode: null, errorMessage: null }, async (tx) => {
     const job = await tx.job.findUniqueOrThrow({ where: { id: run.jobId }, include: { result: true } });
-    await tx.usageEntry.create({
+    const entry = await tx.usageEntry.create({
       data: {
         jobId: job.id,
         userId: job.userId,
@@ -232,6 +233,8 @@ async function complete(run: Run): Promise<void> {
         estimatedCostUsd: estimateCost(run.stageProviders, rows),
       },
     });
+    // Only completed notes reach this point, so failed ones never use quota.
+    await chargeUsage(tx, { usageEntryId: entry.id, userId: job.userId, seconds: entry.audioDurationSec, uploadedAt: job.createdAt });
     await tx.job.update({ where: { id: job.id }, data: { runId: null } });
   });
 }

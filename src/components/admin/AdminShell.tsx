@@ -8,7 +8,7 @@ import { api } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
 import { LogoMark } from "@/components/ui/Logo";
 import { Spinner } from "@/components/ui/Spinner";
-import { IconBars, IconGrid, IconList, IconMail, IconMenu, IconSliders } from "@/components/ui/Icons";
+import { IconBars, IconCard, IconGrid, IconList, IconMail, IconMenu, IconSliders } from "@/components/ui/Icons";
 import { Drawer } from "@/components/user/Drawer";
 import { cx } from "@/components/ui/cx";
 
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin", label: "Overview", icon: IconGrid },
   { href: "/admin/jobs", label: "Jobs", icon: IconList },
   { href: "/admin/usage", label: "Usage", icon: IconBars },
+  { href: "/admin/plans", label: "Plans", icon: IconCard },
   { href: "/admin/emails", label: "Email log", icon: IconMail },
   { href: "/admin/settings", label: "Settings", icon: IconSliders },
 ];

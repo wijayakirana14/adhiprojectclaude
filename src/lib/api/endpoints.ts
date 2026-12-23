@@ -1,10 +1,12 @@
 import type {
   ActionItem,
   Admin,
+  AdminGrantItem,
   AdminJobItem,
   AiConfigInput,
   AiConfigResponse,
   AiProviderConfigView,
+  BillingResponse,
   EmailConfigInput,
   EmailConfigView,
   EmailLogItem,
@@ -12,6 +14,7 @@ import type {
   EmailTestResult,
   EmailType,
   FetchModelsResult,
+  GrantInput,
   JobDetail,
   JobListItem,
   JobStatus,
@@ -49,6 +52,7 @@ export const api = {
   googleDemo: () => request<{ user: User }>("POST", "/api/auth/google-demo"),
   logout: () => request<void>("POST", "/api/auth/logout"),
   me: () => request<Me>("GET", "/api/me"),
+  billing: () => request<BillingResponse>("GET", "/api/billing"),
   listJobs: (cursor?: string | null, limit = 25) => request<Page<JobListItem>>("GET", `/api/jobs${qs({ cursor, limit })}`),
   getJob: (id: string) => request<JobDetail>("GET", `/api/jobs/${encodeURIComponent(id)}`),
   deleteJob: (id: string) => request<void>("DELETE", `/api/jobs/${encodeURIComponent(id)}`),
@@ -81,6 +85,9 @@ export const api = {
   usage: (from: string, to: string) => request<UsageResponse>("GET", `/api/admin/usage${qs({ from, to })}`),
   emailLogs: (params: { type?: EmailType | null; status?: EmailStatus | null; cursor?: string | null; limit?: number }) =>
     request<Page<EmailLogItem>>("GET", `/api/admin/email-logs${qs(params)}`),
+  adminPlans: (cursor?: string | null, limit = 25) => request<Page<AdminGrantItem>>("GET", `/api/admin/plans${qs({ cursor, limit })}`),
+  grantPlan: (input: GrantInput) => request<{ grant: AdminGrantItem }>("POST", "/api/admin/plans", input),
+  cancelPlan: (id: string) => request<void>("DELETE", `/api/admin/plans/${encodeURIComponent(id)}`),
   queueHealth: () => request<QueueHealth>("GET", "/api/admin/queue-health"),
 };
 

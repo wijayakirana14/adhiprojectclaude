@@ -27,7 +27,7 @@ RecordCraft is a web application that turns a meeting audio recording into four 
 
 ### Non-Goals (MUST NOT be built in v1)
 
-- Payment gateway, checkout, paid plans, and billing (the v1 usage log prepares the data for v2).
+- Payment gateway, checkout and automatic charges. Plans and quotas exist; the admin activates a plan by hand after receiving the payment.
 - Speaker diarization.
 - Team workspaces, sharing, and permissions.
 - Realtime or in-browser recording.
@@ -111,7 +111,7 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | `/login` | Google button (when configured) and email form, then OTP input | ready, Google cancelled, Google failed, Google address not accepted, service not ready, sending, code sent, send failed, wrong code, expired |
 | `/privacy` | Public privacy policy, Indonesian and English | default |
 | `/auth/verify` | Magic link confirmation | ready, verifying, invalid or expired |
-| `/dashboard` | Sidebar history + dropzone | empty history, with history, delete confirmation, delete error, AI not configured, drag over, uploading, upload error |
+| `/dashboard` | Sidebar history + dropzone | empty history, with history, delete confirmation, delete error, quota left, quota used up, quota exceeded, AI not configured, drag over, uploading, upload error |
 | `/notes/:jobId` | Progress view or result tabs | queued, processing (4 stages), retrying, failed, completed, not found |
 | `/notes/:jobId` Transcript tab | Header with upload date and duration, then text with a start time per paragraph (when known); copy and download (.docx or .txt) | default, copied, downloaded |
 | `/notes/:jobId` Summary tab | Minutes layout: header (upload date, duration, participants mentioned), lettered sections, follow-up table from the action items; copy and download (.docx or .txt) | default, copied, downloaded |
@@ -121,7 +121,9 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | `/admin` | Queue health cards + recent jobs | default, empty, queue unavailable |
 | `/admin/jobs` | Job table with status filter | default, empty, error detail expanded |
 | `/admin/usage` | Per-user totals for a date range | default, empty |
+| `/admin/plans` | Form to activate a plan; table of plans | default, empty, confirm, unknown account, cancelled |
 | `/admin/emails` | Email log table | default, empty |
+| `/billing` | Quota left, plan catalogue, plan history | free only, with plans, sales closed, load error |
 | `/admin/settings` | AI primary, AI fallback, Resend forms | unconfigured, saved (masked key), testing, test passed, test failed |
 
 The UI is English only, responsive down to 360px, and the sidebar collapses into a drawer on mobile.
@@ -148,6 +150,9 @@ P0 blocks the release; P1 ships in v1 but may be built after all P0 items.
 | Action items | Checkbox list; state persists | P0 |
 | Copy and download | Every output can be copied as text and downloaded: Word (`.docx`) or `.txt`, chosen by the user, for summary, transcript and action items; `.png` for the mind map; files are made in the browser | P1 |
 | Note history | Sidebar list of the user's jobs, newest first | P0 |
+| Recording quota | 1 free hour per calendar month (Asia/Jakarta) plus purchased plans; checked before a job is created, charged only on completion | P1 |
+| Plans | One-time pack (5 h, 90 days, Rp25,000), Personal (10 h, 30 days, Rp49,000), Pro (25 h, 30 days, Rp99,000); all features in every plan; no automatic renewal | P1 |
+| Plan activation | The admin activates or cancels a plan for an account | P1 |
 | Delete note | The owner deletes a completed or failed note after a confirmation; removes its files and content, keeps usage totals | P1 |
 | Result emails | Success and failure notifications | P0 |
 | Admin auth | Email + password, independent of email delivery | P0 |
@@ -439,6 +444,40 @@ A job is also the user-facing "note", so there is one id from upload to result.
 
 Created only in the same transaction that sets the job to `completed`; failed jobs never produce an entry.
 
+### PlanGrant
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| userId | String | FK User |
+| plan | Enum `PACK`, `PERSONAL`, `PRO` | |
+| quotaSec, priceIdr | Int | copied from the catalogue at activation, so later price changes never alter old purchases |
+| startsAt, expiresAt | DateTime | |
+| cancelledAt | DateTime? | set by the admin; the row is kept |
+| note | String? | admin only, for example a transfer reference |
+| createdById | String? | FK Admin |
+| createdAt | DateTime | |
+
+### QuotaCharge
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| userId | String | FK User |
+| usageEntryId | String | FK UsageEntry; one entry can be split over several sources |
+| grantId | String? | FK PlanGrant; null for the free quota |
+| freeMonth | String? | `YYYY-MM` in Asia/Jakarta when the free quota was used |
+| seconds | Int | |
+| createdAt | DateTime | |
+
+Quota rules:
+
+- The catalogue lives in `src/shared/billing/plans.ts`. Balances are summed from `QuotaCharge`; there is no stored counter.
+- `web` measures the file with ffprobe before creating the job. Queued and processing jobs reserve their length, and a row lock on the user makes simultaneous uploads safe.
+- The source that expires first is used first. The upload time decides which sources apply.
+- Failed jobs use no quota. Deleting a note gives none back. Notes stay readable without quota.
+- Usage from before the feature (2026-12-23) is not charged.
+
 ### EmailLog
 
 | Field | Type | Notes |
@@ -461,6 +500,10 @@ User   1---N UserSession
 User   1---N Job
 User   1---N UsageEntry
 User   1---N EmailLog
+User   1---N PlanGrant
+User   1---N QuotaCharge
+PlanGrant  1---N QuotaCharge
+UsageEntry 1---N QuotaCharge
 Admin  1---N AdminSession
 Job    1---1 JobResult
 Job    1---N ActionItem
@@ -498,7 +541,8 @@ Conventions:
 |---|---|---|---|---|
 | POST | `/api/auth/logout` | user | - | `204` |
 | GET | `/api/me` | user | - | `200 {user, aiReady, maxUploadSize}` |
-| POST | `/api/jobs` | user | `multipart/form-data`, field `file` | `202 {jobId}`; `503 AI_NOT_CONFIGURED`; `503 QUEUE_UNAVAILABLE`; `413 FILE_TOO_LARGE`; `415 UNSUPPORTED_FORMAT` |
+| POST | `/api/jobs` | user | `multipart/form-data`, field `file` | `202 {jobId}`; `503 AI_NOT_CONFIGURED`; `503 QUEUE_UNAVAILABLE`; `413 FILE_TOO_LARGE`; `415 UNSUPPORTED_FORMAT`; `402 QUOTA_EXCEEDED` with `neededSec`, `availableSec` |
+| GET | `/api/billing` | user | - | `200 {free:{limitSec,usedSec,resetsAt}, reservedSec, availableSec, grants[], contact}` |
 | GET | `/api/jobs` | user | `?cursor&limit` | `200 {items:[{id,title,status,createdAt,audioDurationSec}], nextCursor}` |
 | GET | `/api/jobs/:id` | user | - | `200 {job, result:{transcript,summaryMarkdown,mindMapMarkdown,participants[],transcriptStarts[]}, actionItems[]}` |
 | DELETE | `/api/jobs/:id` | user | - | `204`; `409 NOTE_IN_PROGRESS` while queued or processing |
@@ -523,6 +567,9 @@ Conventions:
 | GET | `/api/admin/jobs` | admin | `?status&cursor&limit` | `200 {items:[{id,status,stage,userEmail,audioDurationSec,processingTimeSec,providerUsed,retryCount,watchdogCount,errorCode,errorMessage,createdAt}], nextCursor}` |
 | GET | `/api/admin/usage` | admin | `?from&to` (default: current month, UTC) | `200 {items:[{userId,userEmail,jobCount,audioMinutes,estimatedCostUsd}], totals}` |
 | GET | `/api/admin/email-logs` | admin | `?type&status&cursor&limit` | `200 {items:[EmailLog], nextCursor}` |
+| GET | `/api/admin/plans` | admin | `?cursor&limit` | `200 {items:[grant + userEmail, note], nextCursor}` |
+| POST | `/api/admin/plans` | admin | `{email, plan, afterCurrent?, note?}` | `201 {grant}`; `404 USER_NOT_FOUND` |
+| DELETE | `/api/admin/plans/:id` | admin | - | `204`; `404` when already cancelled |
 | GET | `/api/admin/queue-health` | admin | - | `200 {waiting, active, delayed, failed}` |
 
 `:role` is `primary` or `fallback`. Omitting `apiKey` keeps the stored key; if `baseUrl` differs from the stored value, `apiKey` is required so a stored key is never sent to a new host.
@@ -544,6 +591,7 @@ Environment variables are for bootstrap and connectivity only. AI and Resend set
 | `WORKER_CONCURRENCY` | Parallel pipeline jobs, default 2 | worker | `2` |
 | `MAX_UPLOAD_SIZE` | Upload limit in bytes, default 104857600 | web | `104857600` |
 | `PRIVACY_CONTACT_EMAIL` | Contact address shown publicly on `/privacy` | web | `privacy@example.com` |
+| `BILLING_CONTACT` | Optional; WhatsApp number or email for buying plans; empty keeps sales closed | web | `6281200000000` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional; both enable Google sign-in | web | from Google Cloud Console |
 | `POSTGRES_PASSWORD` | Initializes the database container; must match `DATABASE_URL` | db | `CHANGE_ME` |
 
@@ -957,6 +1005,13 @@ docker compose build
 - [ ] Usage totals match completed jobs per user per period, and failed jobs add nothing.
 - [ ] Queue health shows waiting, active, and failed counts.
 
+### Plans and quota
+
+- [ ] An upload longer than the remaining quota returns `QUOTA_EXCEEDED` and leaves no file or job.
+- [ ] A completed job is charged exactly once; a failed job is not charged.
+- [ ] Two simultaneous uploads cannot use the same remaining time.
+- [ ] An activated plan is usable immediately, and a cancelled plan stops immediately.
+
 ### Deployment and migration
 
 - [ ] `docker compose up` on an empty host brings up `db`, `redis`, `migrate` (exit 0), `web`, and `worker`.
@@ -970,7 +1025,7 @@ docker compose build
 
 | Item | Notes |
 |---|---|
-| Payment gateway and billing | Builds on `UsageEntry`; adds plans and quotas. |
+| Payment gateway | Mayar checkout that creates a `PlanGrant` automatically; receipts, reminders, terms and refund pages. |
 | Speaker diarization | Adds speaker labels to the transcript and assignees to action items. |
 | Object storage | Replaces the local volume and removes the single-host constraint. |
 | Export | PDF for summary, transcript, and action items. |
@@ -1009,4 +1064,4 @@ Secrets MUST NOT be written in this file; they belong in Dokploy or the admin UI
 
 ### Open question
 
-- [ ] The code contains a `/billing` placeholder and an Indonesian UI, while section 2 lists billing and multi-language UI as non-goals. Update section 2 or remove them.
+- [ ] The code contains an Indonesian UI, while section 2 lists a multi-language UI as a non-goal. Update section 2 or remove it.

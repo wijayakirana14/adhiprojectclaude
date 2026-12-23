@@ -28,6 +28,7 @@ export const privacy: Record<Locale, Policy> = {
           ["Rekaman", "file audio yang Anda unggah, beserta nama, ukuran, dan durasinya."],
           ["Hasil", "transkrip, ringkasan, peta pikiran, dan daftar tugas yang dibuat dari rekaman."],
           ["Catatan layanan", "jumlah pemakaian, status pemrosesan, dan riwayat email yang kami kirim kepada Anda."],
+          ["Paket", "paket yang pernah aktif, harga, masa berlaku, pemakaian kuota, dan catatan singkat tentang pembayarannya."],
         ],
       },
       {
@@ -113,6 +114,7 @@ export const privacy: Record<Locale, Policy> = {
           ["Recordings", "the audio files you upload, with their name, size and duration."],
           ["Results", "the transcript, summary, mind map and action items made from each recording."],
           ["Service records", "usage totals, processing status and a history of the emails we send you."],
+          ["Plans", "the plans you have had, with their price, period, quota use and a short note about the payment."],
         ],
       },
       {

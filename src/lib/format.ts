@@ -71,6 +71,16 @@ export function formatUsd(v: string | number): string {
   return `$${Number(v).toFixed(2)}`;
 }
 
+/** 49000 -> "Rp49.000" */
+export function formatIdr(n: number): string {
+  return `Rp${Math.round(n).toLocaleString("id-ID")}`;
+}
+
+/** Quota in admin tables: 5400 -> "1.5 h" */
+export function formatHours(sec: number): string {
+  return `${(sec / 3600).toLocaleString("en-US", { maximumFractionDigits: 1 })} h`;
+}
+
 export const STATUS_LABEL: Record<JobStatus, string> = {
   queued: "Queued",
   processing: "Processing",

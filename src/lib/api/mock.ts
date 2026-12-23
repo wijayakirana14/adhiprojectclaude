@@ -3,18 +3,22 @@
  * Demo credentials: OTP 123456 · admin@example.com + any 12+ char password. */
 import type {
   ActionItem,
+  AdminGrantItem,
   AdminJobItem,
   AiConfigInput,
   AiProviderConfigView,
+  BillingResponse,
   EmailConfigInput,
   EmailConfigView,
   EmailLogItem,
   EmailType,
+  GrantInput,
   JobStage,
   JobStatus,
   ProviderRole,
 } from "@/shared/contracts/api";
 import { ACCEPTED_EXTENSIONS, DEFAULT_MAX_UPLOAD_SIZE } from "@/shared/contracts/api";
+import { FREE_QUOTA_SEC, freeMonthEnd, grantStatus, planExpiry, PLANS } from "@/shared/billing/plans";
 import type { Method, RawResponse } from "./client";
 
 const KEY = "an_mock_v1";
@@ -49,7 +53,10 @@ interface MockState {
   jobs: MockJob[];
   emails: EmailLogItem[];
   tasks: Record<string, MockTask>;
+  grants?: MockGrant[];
 }
+
+type MockGrant = Omit<AdminGrantItem, "status" | "usedSec"> & { cancelled: boolean };
 
 // ---------- sample content ----------
 const TRANSCRIPT = [
@@ -235,6 +242,40 @@ function mask(key: string) {
   return key.length <= 7 ? "***" : `${key.slice(0, 3)}...${key.slice(-4)}`;
 }
 
+// ---------- billing ----------
+const DEMO_FREE_USED_SEC = 22 * 60;
+
+/** Simplified for the demo: new recordings use plans first, then the free quota. */
+function billing(s: MockState, email: string): BillingResponse {
+  const now = new Date();
+  const own = s.jobs.filter((j) => j.userEmail === email && !j.id.startsWith("cm4demo")).map((j) => ({ sec: j.audioDurationSec, status: derive(j).status }));
+  let used = own.filter((j) => j.status === "completed").reduce((n, j) => n + j.sec, 0);
+  const reservedSec = own.filter((j) => j.status === "queued" || j.status === "processing").reduce((n, j) => n + j.sec, 0);
+  let left = 0;
+  const grants = (s.grants ?? [])
+    .filter((g) => g.userEmail === email)
+    .map((g) => {
+      const running = !g.cancelled && new Date(g.startsAt) <= now && new Date(g.expiresAt) > now;
+      const usedSec = running ? Math.min(used, g.quotaSec) : 0;
+      used -= usedSec;
+      if (running) left += g.quotaSec - usedSec;
+      return grantView(g, usedSec);
+    });
+  const usedSec = Math.min(FREE_QUOTA_SEC, DEMO_FREE_USED_SEC + used);
+  return {
+    free: { limitSec: FREE_QUOTA_SEC, usedSec, resetsAt: freeMonthEnd(now).toISOString() },
+    reservedSec,
+    availableSec: Math.max(0, left + FREE_QUOTA_SEC - usedSec - reservedSec),
+    grants: grants.reverse(),
+    contact: { kind: "whatsapp", value: "6281200000000" },
+  };
+}
+
+function grantView({ cancelled, ...g }: MockGrant, usedSec: number): AdminGrantItem {
+  const status = grantStatus({ startsAt: new Date(g.startsAt), expiresAt: new Date(g.expiresAt), cancelledAt: cancelled ? new Date() : null, quotaSec: g.quotaSec, usedSec }, new Date());
+  return { ...g, usedSec, status };
+}
+
 // ---------- router ----------
 export async function mockRequest(method: Method, rawPath: string, body: unknown): Promise<RawResponse> {
   await new Promise((r) => setTimeout(r, 250 + Math.random() * 250));
@@ -313,7 +354,7 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
     s.userEmail = null;
     return ok(null, 204);
   }
-  if (p.startsWith("/api/jobs") || p === "/api/me") {
+  if (p.startsWith("/api/jobs") || p === "/api/me" || p === "/api/billing") {
     const g = userGuard();
     if (g) return g;
     const me = s.userEmail as string;
@@ -321,6 +362,7 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
     if (method === "GET" && p === "/api/me") {
       return ok({ user: { id: "u_" + me, email: me }, aiReady: !!s.ai.primary, maxUploadSize: DEFAULT_MAX_UPLOAD_SIZE });
     }
+    if (method === "GET" && p === "/api/billing") return ok(billing(s, me));
     if (method === "GET" && p === "/api/jobs") {
       const list = s.jobs
         .filter((j) => j.userEmail === me)
@@ -529,6 +571,28 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
       const rows = s.emails.filter((e) => (!type || e.type === type) && (!status || e.status === status)).sort((a, b2) => b2.createdAt.localeCompare(a.createdAt));
       return ok({ items: rows, nextCursor: null });
     }
+    if (method === "GET" && p === "/api/admin/plans") {
+      const used = new Map([...new Set((s.grants ?? []).map((g) => g.userEmail))].flatMap((email) => billing(s, email).grants.map((g) => [g.id, g.usedSec] as const)));
+      return ok({ items: (s.grants ?? []).map((g) => grantView(g, used.get(g.id) ?? 0)).reverse(), nextCursor: null });
+    }
+    if (method === "POST" && p === "/api/admin/plans") {
+      const input = b as unknown as GrantInput;
+      const email = input.email.toLowerCase();
+      if (!s.jobs.some((j) => j.userEmail === email) && s.userEmail !== email) return fail(404, "USER_NOT_FOUND", "No account uses this email address. The user has to sign in once first.");
+      const ends = (s.grants ?? []).filter((g) => g.userEmail === email && !g.cancelled && g.plan !== "PACK").map((g) => Date.parse(g.expiresAt));
+      const startsAt = new Date(input.afterCurrent ? Math.max(Date.now(), ...ends) : Date.now());
+      const { priceIdr, quotaSec } = PLANS[input.plan];
+      const grant: MockGrant = { id: id(), userEmail: email, plan: input.plan, priceIdr, quotaSec, startsAt: startsAt.toISOString(), expiresAt: planExpiry(input.plan, startsAt).toISOString(), createdAt: new Date().toISOString(), note: input.note ?? null, cancelled: false };
+      (s.grants ??= []).push(grant);
+      return ok({ grant: grantView(grant, 0) }, 201);
+    }
+    mm = m(/^\/api\/admin\/plans\/([^/]+)$/);
+    if (method === "DELETE" && mm) {
+      const grant = (s.grants ?? []).find((g) => g.id === decodeURIComponent(mm![1]!) && !g.cancelled);
+      if (!grant) return fail(404, "NOT_FOUND", "Plan not found or already cancelled.");
+      grant.cancelled = true;
+      return ok(null, 204);
+    }
     if (method === "GET" && p === "/api/admin/queue-health") {
       if (typeof window !== "undefined" && window.localStorage.getItem("an_mock_queue_down") === "1") {
         return fail(503, "QUEUE_UNAVAILABLE", "Can't reach Redis.");
@@ -568,6 +632,9 @@ export function mockUpload(file: File): RawResponse {
   if (!(ACCEPTED_EXTENSIONS as readonly string[]).includes(ext)) return fail(415, "UNSUPPORTED_FORMAT", "Unsupported format.");
   if (file.size > DEFAULT_MAX_UPLOAD_SIZE) return fail(413, "FILE_TOO_LARGE", "File too large.");
   const name = file.name.toLowerCase();
+  const audioDurationSec = 600 + Math.round(Math.random() * 2400);
+  const { availableSec } = billing(s, s.userEmail);
+  if (audioDurationSec > availableSec) return fail(402, "QUOTA_EXCEEDED", "Not enough quota.", { neededSec: audioDurationSec, availableSec });
   const j: MockJob = {
     id: id(),
     userEmail: s.userEmail,
@@ -575,7 +642,7 @@ export function mockUpload(file: File): RawResponse {
     title: null,
     mimeType: file.type || "audio/mpeg",
     fileSizeBytes: file.size,
-    audioDurationSec: 600 + Math.round(Math.random() * 2400),
+    audioDurationSec,
     createdAt: Date.now(),
     scenario: name.includes("corrupt") ? "fail" : name.includes("retry") ? "retry" : name.includes("empty") ? "empty" : "ok",
     providerUsed: name.includes("retry") ? "FALLBACK" : "PRIMARY",

@@ -17,6 +17,8 @@ export type ErrorCode =
   | "INVALID_CREDENTIALS"
   | "AI_NOT_CONFIGURED"
   | "QUEUE_UNAVAILABLE"
+  | "QUOTA_EXCEEDED"
+  | "USER_NOT_FOUND"
   | "FILE_TOO_LARGE"
   | "UNSUPPORTED_FORMAT"
   | "API_KEY_REQUIRED"
@@ -26,7 +28,7 @@ export type ErrorCode =
   | (string & {});
 
 export interface ApiErrorBody {
-  error: { code: ErrorCode; message: string; attemptsLeft?: number };
+  error: { code: ErrorCode; message: string; attemptsLeft?: number; neededSec?: number | null; availableSec?: number };
 }
 
 export interface Page<T> {
@@ -49,6 +51,44 @@ export interface Me {
   user: User;
   aiReady: boolean;
   maxUploadSize: number;
+}
+
+// ---------- Billing ----------
+export type PlanCode = "PACK" | "PERSONAL" | "PRO";
+export type GrantStatus = "active" | "upcoming" | "used" | "expired" | "cancelled";
+
+export interface GrantView {
+  id: string;
+  plan: PlanCode;
+  priceIdr: number;
+  quotaSec: number;
+  usedSec: number;
+  startsAt: string;
+  expiresAt: string;
+  createdAt: string;
+  status: GrantStatus;
+}
+
+export interface BillingResponse {
+  free: { limitSec: number; usedSec: number; resetsAt: string };
+  /** Held by recordings that are still queued or processing. */
+  reservedSec: number;
+  availableSec: number;
+  grants: GrantView[];
+  /** Null while sales are closed. */
+  contact: { kind: "whatsapp" | "email"; value: string } | null;
+}
+
+export interface AdminGrantItem extends GrantView {
+  userEmail: string;
+  note: string | null;
+}
+
+export interface GrantInput {
+  email: string;
+  plan: PlanCode;
+  afterCurrent: boolean;
+  note?: string;
 }
 
 // ---------- Jobs ----------

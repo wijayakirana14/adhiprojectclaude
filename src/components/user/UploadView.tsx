@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileAudio, FileText, ListChecks, Network, Sparkles, Upload, X } from "lucide-react";
-import { ACCEPTED_EXTENSIONS } from "@/shared/contracts/api";
+import { ACCEPTED_EXTENSIONS, type BillingResponse } from "@/shared/contracts/api";
+import { api } from "@/lib/api/endpoints";
 import { ApiError, uploadFile, type UploadHandle } from "@/lib/api/client";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -11,6 +13,7 @@ import { fill, useLocale } from "@/lib/i18n/locale-provider";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
+import { useQuotaText } from "./useQuotaText";
 import { useSession } from "./UserSession";
 
 type Upload = { name: string; loaded: number; total: number };
@@ -37,10 +40,22 @@ export function UploadView() {
   const [drag, setDrag] = useState(false);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [quota, setQuota] = useState<BillingResponse | null>(null);
+  const quotaText = useQuotaText();
 
   const aiReady = me.aiReady;
   const maxMb = Math.round(me.maxUploadSize / 1_048_576);
-  const disabled = !aiReady;
+  const exhausted = quota?.availableSec === 0;
+  const disabled = !aiReady || exhausted;
+  const quotaTotal = quota ? quota.free.limitSec + quota.grants.filter((g) => g.status === "active" || (g.status === "used" && new Date(g.expiresAt) > new Date())).reduce((n, g) => n + g.quotaSec, 0) : 0;
+  const usedPercent = quota ? Math.min(100, Math.max(0, Math.round((1 - quota.availableSec / quotaTotal) * 100))) : 0;
+  const low = usedPercent >= 80;
+
+  // Only informative: the server checks the quota on every upload.
+  const loadQuota = useCallback(() => {
+    api.billing().then(setQuota, () => undefined);
+  }, []);
+  useEffect(loadQuota, [loadQuota]);
 
   // A file dropped outside the zone must not navigate the tab away.
   useEffect(() => {
@@ -102,6 +117,13 @@ export function UploadView() {
             return setError(fill(t.upload.unsupported, { name }));
           case "FILE_TOO_LARGE":
             return setError(fill(t.upload.tooLargeServer, { name, max: maxMb }));
+          case "QUOTA_EXCEEDED":
+            loadQuota();
+            return setError(
+              e.neededSec
+                ? fill(t.upload.quotaExceeded, { name, needed: quotaText(Math.ceil(e.neededSec / 60) * 60), left: quotaText(e.availableSec ?? 0) })
+                : t.upload.quotaEmptyHint,
+            );
           case "QUEUE_UNAVAILABLE":
             return setError(t.upload.queueUnavailable);
           default:
@@ -140,9 +162,15 @@ export function UploadView() {
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.upload.subtitle}</p>
         </div>
 
-        {disabled && (
+        {!aiReady && (
           <Alert tone="warn" title={t.upload.unavailableTitle} className="mb-3" live="status">
             {t.upload.unavailableHint}
+          </Alert>
+        )}
+
+        {aiReady && exhausted && quota && !upload && (
+          <Alert tone="warn" title={t.upload.quotaEmptyTitle} className="mb-3" live="status">
+            {quota.reservedSec > 0 ? t.upload.quotaReservedHint : t.upload.quotaEmptyHint}
           </Alert>
         )}
 
@@ -276,6 +304,23 @@ export function UploadView() {
           <Alert className="mt-3" live="alert">
             {error}
           </Alert>
+        )}
+
+        {quota && (
+          <div className="mt-3">
+            <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
+              <div className={`h-full rounded-full ${low ? "bg-danger" : "bg-primary"}`} style={{ width: `${usedPercent}%` }} />
+            </div>
+            <p className="tabular mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+              <span>
+                {fill(t.upload.quotaLeft, { time: quotaText(quota.availableSec) })}
+                {low && !exhausted && <span className="font-medium text-ink"> · {t.upload.quotaLow}</span>}
+              </span>
+              <Link href="/billing" className="font-medium text-primary underline-offset-4 hover:underline">
+                {t.upload.quotaLink}
+              </Link>
+            </p>
+          </div>
         )}
 
         <div className="mt-8">

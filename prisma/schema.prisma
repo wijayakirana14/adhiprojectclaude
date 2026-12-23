@@ -56,6 +56,8 @@ model User {
   jobs         Job[]
   usageEntries UsageEntry[]
   emailLogs    EmailLog[]
+  planGrants   PlanGrant[]
+  quotaCharges QuotaCharge[]
 }
 
 model LoginToken {
@@ -90,7 +92,8 @@ model Admin {
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
 
-  sessions AdminSession[]
+  sessions   AdminSession[]
+  planGrants PlanGrant[]
 }
 
 model AdminSession {
@@ -211,8 +214,56 @@ model UsageEntry {
   job  Job? @relation(fields: [jobId], references: [id], onDelete: SetNull)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  charges QuotaCharge[]
+
   @@index([userId, createdAt])
   @@index([createdAt])
+}
+
+enum PlanCode {
+  PACK
+  PERSONAL
+  PRO
+}
+
+/// One purchased plan. Quota and price are copied, so later price changes never alter old purchases.
+model PlanGrant {
+  id          String    @id @default(cuid())
+  userId      String
+  plan        PlanCode
+  quotaSec    Int
+  priceIdr    Int
+  startsAt    DateTime
+  expiresAt   DateTime
+  cancelledAt DateTime?
+  note        String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdBy Admin?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  charges   QuotaCharge[]
+
+  @@index([userId, expiresAt])
+  @@index([createdAt])
+}
+
+/// Recording time taken from one source: a plan (grantId) or a free month ("2026-12").
+model QuotaCharge {
+  id           String   @id @default(cuid())
+  userId       String
+  usageEntryId String
+  grantId      String?
+  freeMonth    String?
+  seconds      Int
+  createdAt    DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageEntry UsageEntry @relation(fields: [usageEntryId], references: [id], onDelete: Cascade)
+  grant      PlanGrant? @relation(fields: [grantId], references: [id], onDelete: SetNull)
+
+  @@index([userId, freeMonth])
+  @@index([grantId])
 }
 
 model EmailLog {
