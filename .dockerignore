@@ -12,3 +12,4 @@ data
 .taste-skill
 *.zip
 *.tsbuildinfo
+recordcraft-vps.env

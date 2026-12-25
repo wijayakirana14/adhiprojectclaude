@@ -957,69 +957,71 @@ docker compose build
 
 ## 15. Acceptance Criteria
 
+Ticked items were verified on 2026-12-25 against commit `1366471` in a local Docker stack with simulated AI and Resend servers. The two open items passed locally (Traefik with a 300s `readTimeout`; the section 13 command sequence without Dokploy) and still need a check on the live server.
+
 ### Authentication
 
-- [ ] A new email receives one message containing both a magic link and a 6-digit code, and either one signs in.
-- [ ] A used or expired link or code is rejected; a sixth OTP attempt fails even with the correct code.
-- [ ] With Resend and Google unconfigured, `/login` shows "service not ready" and no request returns 500.
-- [ ] A user session cannot access admin endpoints, and an admin session cannot access user endpoints.
+- [x] A new email receives one message containing both a magic link and a 6-digit code, and either one signs in.
+- [x] A used or expired link or code is rejected; a sixth OTP attempt fails even with the correct code.
+- [x] With Resend and Google unconfigured, `/login` shows "service not ready" and no request returns 500.
+- [x] A user session cannot access admin endpoints, and an admin session cannot access user endpoints.
 
 ### Upload
 
-- [ ] mp3, m4a, wav, and mpeg files are accepted and return `202 {jobId}` without waiting for processing.
-- [ ] Oversized and unsupported files are rejected with a clear message and leave no file or job.
-- [ ] With AI unconfigured, upload returns `AI_NOT_CONFIGURED`, and no `Job` row or queue entry exists.
+- [x] mp3, m4a, wav, and mpeg files are accepted and return `202 {jobId}` without waiting for processing.
+- [x] Oversized and unsupported files are rejected with a clear message and leave no file or job.
+- [x] With AI unconfigured, upload returns `AI_NOT_CONFIGURED`, and no `Job` row or queue entry exists.
 - [ ] A 100 MB file uploads successfully through the production proxy.
 
 ### Pipeline
 
-- [ ] A valid recording reaches `completed` with all four outputs.
-- [ ] A 90-minute recording completes through chunking.
-- [ ] A primary 429, 5xx, or timeout is served by the fallback, and the job records it.
-- [ ] A 400 response or corrupt file fails immediately with `retryCount = 0` and no fallback call.
-- [ ] Persistent transient errors produce exactly 3 retries, then `failed` and one failure email.
-- [ ] Killing `worker` mid-job leads to requeue by the watchdog; the fourth stall marks the job `failed`.
-- [ ] No more than `WORKER_CONCURRENCY` pipeline jobs are active at once.
+- [x] A valid recording reaches `completed` with all four outputs.
+- [x] A 90-minute recording completes through chunking.
+- [x] A primary 429, 5xx, or timeout is served by the fallback, and the job records it.
+- [x] A 400 response or corrupt file fails immediately with `retryCount = 0` and no fallback call.
+- [x] Persistent transient errors produce exactly 3 retries, then `failed` and one failure email.
+- [x] Killing `worker` mid-job leads to requeue by the watchdog; the fourth stall marks the job `failed`.
+- [x] No more than `WORKER_CONCURRENCY` pipeline jobs are active at once.
 
 ### Progress and results
 
-- [ ] The status view polls every 4 seconds, shows the current stage, and stops on a final state.
-- [ ] Transcript, Summary, Mind Map, and Action Items all render for a completed job.
-- [ ] The mind map supports zoom, pan, collapse, and fit.
-- [ ] Checked action items remain checked after reload.
-- [ ] HTML in model output is displayed inert and never executed.
+- [x] The status view polls every 4 seconds, shows the current stage, and stops on a final state.
+- [x] Transcript, Summary, Mind Map, and Action Items all render for a completed job.
+- [x] The mind map supports zoom, pan, collapse, and fit.
+- [x] Checked action items remain checked after reload.
+- [x] HTML in model output is displayed inert and never executed.
 
 ### History
 
-- [ ] The sidebar lists only the signed-in user's notes, newest first, with status.
-- [ ] Requesting another user's job id returns 404.
+- [x] The sidebar lists only the signed-in user's notes, newest first, with status.
+- [x] Requesting another user's job id returns 404.
 
 ### Admin
 
-- [ ] The seeded admin can log in on a fresh deploy with no Resend configuration.
-- [ ] Saved API keys are ciphertext in the database and masked in every API response.
-- [ ] "Fetch models" and "Test connection" work with `web` making no outbound AI request.
-- [ ] "Send test email" delivers to the entered address and appears in the email log.
-- [ ] Configuration changes apply to the next job without any restart.
-- [ ] The job list shows status, user, audio duration, processing time, provider, retry count, and error.
-- [ ] Usage totals match completed jobs per user per period, and failed jobs add nothing.
-- [ ] Queue health shows waiting, active, and failed counts.
+- [x] The seeded admin can log in on a fresh deploy with no Resend configuration.
+- [x] Saved API keys are ciphertext in the database and masked in every API response.
+- [x] "Fetch models" and "Test connection" work with `web` making no outbound AI request.
+- [x] "Send test email" delivers to the entered address and appears in the email log.
+- [x] Configuration changes apply to the next job without any restart.
+- [x] The job list shows status, user, audio duration, processing time, provider, retry count, and error.
+- [x] Usage totals match completed jobs per user per period, and failed jobs add nothing.
+- [x] Queue health shows waiting, active, and failed counts.
 
 ### Plans and quota
 
-- [ ] An upload longer than the remaining quota returns `QUOTA_EXCEEDED` and leaves no file or job.
-- [ ] A completed job is charged exactly once; a failed job is not charged.
-- [ ] Two simultaneous uploads cannot use the same remaining time.
-- [ ] An activated plan is usable immediately, and a cancelled plan stops immediately.
+- [x] An upload longer than the remaining quota returns `QUOTA_EXCEEDED` and leaves no file or job.
+- [x] A completed job is charged exactly once; a failed job is not charged.
+- [x] Two simultaneous uploads cannot use the same remaining time.
+- [x] An activated plan is usable immediately, and a cancelled plan stops immediately.
 
 ### Deployment and migration
 
-- [ ] `docker compose up` on an empty host brings up `db`, `redis`, `migrate` (exit 0), `web`, and `worker`.
-- [ ] `web`, `worker`, and `migrate` use the same image and differ in `command`.
-- [ ] Running the seed twice creates no duplicate and does not change the admin password.
+- [x] `docker compose up` on an empty host brings up `db`, `redis`, `migrate` (exit 0), `web`, and `worker`.
+- [x] `web`, `worker`, and `migrate` use the same image and differ in `command`.
+- [x] Running the seed twice creates no duplicate and does not change the admin password.
 - [ ] A deliberately failing migration pushed to `main` stops the deploy while the previous version keeps serving.
-- [ ] Only `web` is reachable from the public internet.
-- [ ] `prisma/migrations/` is committed and `prisma db push` appears in no script.
+- [x] Only `web` is reachable from the public internet.
+- [x] `prisma/migrations/` is committed and `prisma db push` appears in no script.
 
 ## 16. Future Work (v2)
 
@@ -1036,7 +1038,7 @@ docker compose build
 
 ## 17. Deployment Status & Next Steps
 
-Last updated: 2026-12-23. This section is a working note, not part of the binding contract.
+Last updated: 2026-12-25. This section is a working note, not part of the binding contract.
 
 ### Current state: full version deployed, email and AI provider working
 
@@ -1055,7 +1057,7 @@ Last updated: 2026-12-23. This section is a working note, not part of the bindin
 - [x] Configure Resend in `/admin/settings` and send a test email.
 - [x] Configure the primary AI provider (Groq), test it and save.
 - [x] Sign in as a user and process a short recording end to end (458 s of audio, 2026-12-22).
-- [ ] Verify the remaining acceptance criteria in section 15, including the failed-migration test and a 100 MB upload.
+- [ ] Verify the last two acceptance criteria in section 15 on the live server: a 100 MB upload and the failed-migration test. The rest passed locally on 2026-12-25.
 - [ ] Set up automatic redeploy on push (a webhook or the GitHub app); the plain Git source does not trigger by itself.
 - [x] Set up daily backups for PostgreSQL and the `appdata` volume on the VPS; restore of both tested on 2026-12-23.
 - [ ] Copy the backups to a location outside the VPS.
