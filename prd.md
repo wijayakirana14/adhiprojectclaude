@@ -1,6 +1,6 @@
 # RecordCraft - Product Requirements Document (v1)
 
-Status: pre-development contract. "MUST" and "MUST NOT" are binding for design and implementation.
+Status: v1 is live (section 17); this document remains the contract. "MUST" and "MUST NOT" are binding for design and implementation.
 
 ## 1. Overview & Problem Statement
 
@@ -32,7 +32,7 @@ RecordCraft is a web application that turns a meeting audio recording into four 
 - Team workspaces, sharing, and permissions.
 - Realtime or in-browser recording.
 - Export to PDF.
-- Multi-language UI.
+- UI languages other than English and Indonesian.
 - Multiple admins and granular roles; there is one admin level only.
 - External object storage; v1 uses a local volume.
 - Multi-host horizontal scaling.
@@ -126,7 +126,7 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | `/billing` | Quota left, plan catalogue, plan history | free only, with plans, sales closed, load error |
 | `/admin/settings` | AI primary, AI fallback, Resend forms | unconfigured, saved (masked key), testing, test passed, test failed |
 
-The UI is English only, responsive down to 360px, and the sidebar collapses into a drawer on mobile.
+The public and user pages are available in English and Indonesian, switchable by the user and remembered in a cookie; the admin console and emails are English only. The UI is responsive down to 360px, and the sidebar collapses into a drawer on mobile.
 
 ## 5. Feature Requirements
 
@@ -607,11 +607,13 @@ Each service validates its required variables at startup and exits with a named 
 POST /api/jobs
   1. require user session
   2. AI primary configured?          no -> 503 AI_NOT_CONFIGURED (stop; nothing written)
-  3. stream file to /data/uploads/{jobId}/ ; abort when bytes > MAX_UPLOAD_SIZE
-  4. check extension and magic bytes -> 415 and delete file on mismatch
-  5. insert Job(status=queued)
-  6. add {jobId} to "pipeline"       fails -> delete job and file, 503 QUEUE_UNAVAILABLE
-  7. return 202 {jobId}
+  3. any quota left?                 no -> 402 QUOTA_EXCEEDED (stop; nothing written)
+  4. stream file to /data/uploads/{jobId}/ ; abort when bytes > MAX_UPLOAD_SIZE
+  5. check extension and magic bytes -> 415 and delete file on mismatch
+  6. measure length with ffprobe; longer than the quota left -> 402 and delete file
+  7. insert Job(status=queued), in the same transaction as the quota check
+  8. add {jobId} to "pipeline"       fails -> delete job and file, 503 QUEUE_UNAVAILABLE
+  9. return 202 {jobId}
 ```
 
 | Format | Extensions | Accepted MIME types |
@@ -636,7 +638,7 @@ Pipeline rules:
 - A stage whose output already exists is skipped on retry, which avoids paying for completed work twice.
 - Whisper models are asked for timed segments (`verbose_json`), grouped into paragraphs of about 45 to 90 seconds. If the provider answers 400 the same part is requested once without timing.
 - Transcripts over 48,000 characters are processed in sections and then merged, so they fit model context limits.
-- Generated content uses the language spoken in the audio; only the UI is English.
+- Generated content uses the language spoken in the audio, independent of the UI language.
 - Model JSON is schema-validated; one repair request is allowed, then the job fails with `INVALID_MODEL_OUTPUT`.
 - Recordings longer than 4 hours fail with `AUDIO_TOO_LONG`, which bounds cost and processing time.
 - Outputs are also written to `/data/outputs/{jobId}/` (`transcript.txt`, `summary.md`, `mindmap.md`); the database is the source of truth for reads.
@@ -841,6 +843,10 @@ services:
       REDIS_URL: ${REDIS_URL}
       APP_URL: ${APP_URL}
       MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-104857600}
+      PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
+      BILLING_CONTACT: ${BILLING_CONTACT:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     expose: ["3000"]
     volumes: ["appdata:/data"]
     networks: [default, dokploy-network]
@@ -945,7 +951,7 @@ docker compose build
 - There is no external object storage; losing the volume loses all audio and output files.
 - There is no rate limiting beyond OTP attempt caps and the resend cooldown, so login, admin login, and upload can be abused.
 - There is no retention policy; audio and records accumulate until the disk is full.
-- There are no automated backups for PostgreSQL or the volume.
+- Daily backups of PostgreSQL and the volume are kept only on the VPS itself, so losing the server loses both the data and its backups.
 - Users cannot delete their account, or a note that is still queued or processing. Deleted notes remain in backups until those rotate out.
 - Rotating `APP_SECRET` makes stored API keys unreadable; the admin must re-enter them.
 - Changing `ADMIN_EMAIL` creates an additional admin and does not remove the old one.
@@ -953,7 +959,7 @@ docker compose build
 - Email status reflects acceptance by Resend, not inbox delivery.
 - Cost figures are estimates from admin-entered rates and exclude spend on failed or retried calls.
 - Transcript chunk boundaries can split a word.
-- Redeploys may cause brief downtime while containers are swapped.
+- A successful redeploy makes the site answer 404 for about 15 to 20 seconds while containers are swapped (measured on 2026-12-25).
 
 ## 15. Acceptance Criteria
 
@@ -1034,7 +1040,7 @@ Ticked items were verified on 2026-12-25 against commit `1366471` in a local Doc
 | Team workspace | Sharing, membership, and permissions. |
 | Retention cleanup | Scheduled deletion of old audio, work files, expired tokens, and sessions. |
 | Rate limiting | Redis-backed limits for auth and upload. |
-| Note management | Rename and delete notes; delete account. |
+| Note and account management | Rename notes; delete account. |
 
 ## 17. Deployment Status & Next Steps
 
@@ -1063,7 +1069,3 @@ Last updated: 2026-12-25. This section is a working note, not part of the bindin
 - [ ] Copy the backups to a location outside the VPS.
 
 Secrets MUST NOT be written in this file; they belong in Dokploy or the admin UI.
-
-### Open question
-
-- [ ] The code contains an Indonesian UI, while section 2 lists a multi-language UI as a non-goal. Update section 2 or remove it.
