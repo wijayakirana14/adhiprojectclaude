@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { useInterval } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { homePath } from "@/lib/i18n/config";
 import { fill, useLocale } from "@/lib/i18n/locale-provider";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -19,8 +20,9 @@ import { useSession } from "./UserSession";
 
 /** Leads to the landing page; "New note" is the way back to the dashboard itself. */
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
+  const { locale } = useLocale();
   return (
-    <Link href="/" onClick={onNavigate} className="rounded-md px-1 py-1" aria-label="RecordCraft">
+    <Link href={homePath(locale)} onClick={onNavigate} className="rounded-md px-1 py-1" aria-label="RecordCraft">
       <Logo size={24} />
     </Link>
   );

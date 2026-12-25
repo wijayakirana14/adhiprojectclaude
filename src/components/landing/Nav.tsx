@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { ChevronDown, Menu, X } from "lucide-react";
+import { homePath } from "@/lib/i18n/config";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { Logo } from "@/components/ui/Logo";
 
 export function LandingNav({ signedIn }: { signedIn: boolean }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const n = t.landing.nav;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -45,7 +46,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
       }`}
     >
       <div className="wrap flex h-16 items-center gap-6">
-        <Link href="/" aria-label="RecordCraft">
+        <Link href={homePath(locale)} aria-label="RecordCraft">
           <Logo size={28} />
         </Link>
 

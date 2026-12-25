@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { Logo } from "@/components/ui/Logo";
+import { homePath } from "@/lib/i18n/config";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import { PRIVACY_UPDATED, privacy } from "./content";
 
@@ -12,7 +13,7 @@ export function PrivacyView({ contact }: { contact: string | null }) {
   return (
     <div className="min-h-dvh bg-background px-5 pb-20 pt-5 sm:px-8">
       <header className="mx-auto flex max-w-[720px] items-center justify-between">
-        <Link href="/" aria-label="RecordCraft">
+        <Link href={homePath(locale)} aria-label="RecordCraft">
           <Logo size={28} />
         </Link>
         <PreferencesMenu placement="down" align="right" />
@@ -62,7 +63,7 @@ export function PrivacyView({ contact }: { contact: string | null }) {
         </section>
 
         <p className="mt-12 border-t border-border pt-6 text-[13px]">
-          <Link href="/" className="text-muted-foreground underline-offset-4 hover:text-ink hover:underline">
+          <Link href={homePath(locale)} className="text-muted-foreground underline-offset-4 hover:text-ink hover:underline">
             {t.common.backToHome}
           </Link>
         </p>

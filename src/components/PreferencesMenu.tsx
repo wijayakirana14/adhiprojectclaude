@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Check, ChevronDown, Languages, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/lib/i18n/locale-provider";
-import type { Locale } from "@/lib/i18n/config";
+import { homePath, type Locale } from "@/lib/i18n/config";
 
 function OptionRow({ active, onSelect, children }: { active: boolean; onSelect: () => void; children: React.ReactNode }) {
   return (
@@ -29,6 +30,7 @@ function OptionRow({ active, onSelect, children }: { active: boolean; onSelect: 
 export function PreferencesMenu({ placement = "up", align = "left" }: { placement?: "up" | "down"; align?: "left" | "right" }) {
   const { locale, setLocale, t } = useLocale();
   const { theme, resolvedTheme, setTheme } = useTheme();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -57,6 +59,8 @@ export function PreferencesMenu({ placement = "up", align = "left" }: { placemen
   function pickLocale(next: Locale) {
     setLocale(next);
     setOpen(false);
+    // The landing page has one address per language.
+    if ((pathname === "/" || pathname === "/id") && pathname !== homePath(next)) window.location.assign(homePath(next));
   }
 
   function pickTheme(next: "light" | "dark") {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { homePath } from "@/lib/i18n/config";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import { Logo } from "@/components/ui/Logo";
 import { WordsRise } from "./Motion";
@@ -66,7 +67,8 @@ export function CallToAction({ signedIn }: { signedIn: boolean }) {
 }
 
 export function Footer() {
-  const { t } = useLocale();
+  const { t, locale, setLocale } = useLocale();
+  const other = locale === "id" ? "en" : "id";
   const f = t.landing.footer;
   const reduced = useReducedMotion();
   const wordRef = useRef<HTMLDivElement>(null);
@@ -81,7 +83,7 @@ export function Footer() {
       <div className="wrap">
         <div className="grid gap-10 pb-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
-            <Link href="/" aria-label="RecordCraft">
+            <Link href={homePath(locale)} aria-label="RecordCraft">
               <Logo size={28} />
             </Link>
             <p className="mt-4 max-w-[260px] text-[13px] leading-[1.7] text-muted-foreground">{f.tagline}</p>
@@ -105,6 +107,10 @@ export function Footer() {
 
         <div className="flex flex-col gap-3 border-t border-border py-6 text-[11.5px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>© {year ?? ""} RecordCraft</span>
+          {/* A plain link, so crawlers find the other language; the cookie is set first to avoid being sent back. */}
+          <a href={homePath(other)} hrefLang={other} lang={other} onClick={() => setLocale(other)} className="underline-offset-4 hover:text-ink hover:underline">
+            {other === "id" ? "Bahasa Indonesia" : "English"}
+          </a>
           <span>{f.builtWith}</span>
         </div>
       </div>

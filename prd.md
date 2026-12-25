@@ -108,6 +108,7 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | Route | Screen | Required states |
 |---|---|---|
 | `/` | Landing with one CTA to `/login` | default; signed in (buttons lead to `/dashboard`) |
+| `/id` | The same landing page in Indonesian | default; signed in |
 | `/login` | Google button (when configured) and email form, then OTP input | ready, Google cancelled, Google failed, Google address not accepted, service not ready, sending, code sent, send failed, wrong code, expired |
 | `/privacy` | Public privacy policy, Indonesian and English | default |
 | `/auth/verify` | Magic link confirmation | ready, verifying, invalid or expired |
@@ -126,7 +127,7 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | `/billing` | Quota left, plan catalogue, plan history | free only, with plans, sales closed, load error |
 | `/admin/settings` | AI primary, AI fallback, Resend forms | unconfigured, saved (masked key), testing, test passed, test failed |
 
-The public and user pages are available in English and Indonesian, switchable by the user and remembered in a cookie; the admin console and emails are English only. The UI is responsive down to 360px, and the sidebar collapses into a drawer on mobile.
+The public and user pages are available in English and Indonesian, switchable by the user and remembered in a cookie; English is the default at `/`, and Indonesian has its own address, `/id`, so search engines can index both; the admin console and emails are English only. The UI is responsive down to 360px, and the sidebar collapses into a drawer on mobile.
 
 ## 5. Feature Requirements
 
@@ -760,6 +761,12 @@ Results are kept as the BullMQ return value for 10 minutes; tasks time out after
 - Admin passwords are hashed with argon2id.
 - Admin login never depends on email delivery, because Resend is unconfigured on a fresh deploy.
 - Every Route Handler verifies its own session; middleware alone is not an authorization boundary.
+
+### Search engines
+
+- Every page is `noindex` by default; only `/`, `/id` and `/privacy` opt in. A new private page therefore stays out of search results without extra work.
+- `/sitemap.xml` lists the public pages. `/robots.txt` blocks only `/api/`, because crawlers must be able to read the `noindex` tag of private pages.
+- Middleware runs on `/id` only, to set the page language.
 
 ### Input and output safety
 

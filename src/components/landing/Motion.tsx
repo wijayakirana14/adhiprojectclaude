@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import {
   motion,
   useInView,
@@ -70,27 +70,26 @@ export function WordsRise({
         const clean = word.replace(/[^\p{L}\p{N}]/gu, "");
         const gold = goldWords.includes(clean);
         return (
-          <span
-            key={`${word}-${i}`}
-            className={`inline-block overflow-hidden pb-[0.08em] align-top ${
-              i < words.length - 1 ? "mr-[0.22em]" : ""
-            }`}
-          >
-            <motion.span
-              className="inline-block"
-              initial={false}
-              animate={
-                reduced
-                  ? { y: 0, rotate: 0 }
-                  : inView
+          <Fragment key={`${word}-${i}`}>
+            <span className="inline-block overflow-hidden pb-[0.08em] align-top">
+              <motion.span
+                className="inline-block"
+                initial={false}
+                animate={
+                  reduced
                     ? { y: 0, rotate: 0 }
-                    : { y: "118%", rotate: 2 }
-              }
-              transition={{ duration: 1.05, delay: 0.06 * i, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className={gold ? "gold" : undefined}>{word}</span>
-            </motion.span>
-          </span>
+                    : inView
+                      ? { y: 0, rotate: 0 }
+                      : { y: "118%", rotate: 2 }
+                }
+                transition={{ duration: 1.05, delay: 0.06 * i, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <span className={gold ? "gold" : undefined}>{word}</span>
+              </motion.span>
+            </span>
+            {/* A real space, not a margin: search engines read the rendered text. */}
+            {i < words.length - 1 && " "}
+          </Fragment>
         );
       })}
     </span>

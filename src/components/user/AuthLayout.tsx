@@ -3,13 +3,14 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { homePath } from "@/lib/i18n/config";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { Logo } from "@/components/ui/Logo";
 
 /** Centered card on the blueprint grid (login, magic-link confirmation). */
 export function AuthLayout({ children, footer, steps }: { children: ReactNode; footer?: ReactNode; steps?: { current: number; total: number } }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   return (
     <main id="main" className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background px-5 py-12">
       <span aria-hidden className="grid-field absolute inset-x-0 top-0 -z-10 h-[420px]" />
@@ -19,7 +20,7 @@ export function AuthLayout({ children, footer, steps }: { children: ReactNode; f
       </div>
 
       <div className="w-full max-w-[400px]">
-        <Link href="/" className="mb-8 flex items-center justify-center" aria-label="RecordCraft">
+        <Link href={homePath(locale)} className="mb-8 flex items-center justify-center" aria-label="RecordCraft">
           <Logo size={28} className="[&>span:last-child]:text-[19px]" />
         </Link>
 
@@ -37,7 +38,7 @@ export function AuthLayout({ children, footer, steps }: { children: ReactNode; f
         {footer && <p className="mt-4 text-center text-[12px] leading-relaxed text-muted-foreground">{footer}</p>}
 
         <p className="mt-6 text-center text-[12px] text-muted-foreground">
-          <Link href="/" className="underline-offset-4 hover:text-ink hover:underline">
+          <Link href={homePath(locale)} className="underline-offset-4 hover:text-ink hover:underline">
             {t.common.backToHome}
           </Link>
         </p>
