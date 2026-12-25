@@ -957,7 +957,7 @@ docker compose build
 
 ## 15. Acceptance Criteria
 
-Ticked items were verified on 2026-12-25 against commit `1366471` in a local Docker stack with simulated AI and Resend servers. The two open items passed locally (Traefik with a 300s `readTimeout`; the section 13 command sequence without Dokploy) and still need a check on the live server.
+Ticked items were verified on 2026-12-25 against commit `1366471` in a local Docker stack with simulated AI and Resend servers. The 100 MB upload was also confirmed by the user on the live site the same day (103.7 MB WAV, 3 minutes, real AI provider). The open item passed locally (the section 13 command sequence without Dokploy) and still needs a check on the live server.
 
 ### Authentication
 
@@ -971,7 +971,7 @@ Ticked items were verified on 2026-12-25 against commit `1366471` in a local Doc
 - [x] mp3, m4a, wav, and mpeg files are accepted and return `202 {jobId}` without waiting for processing.
 - [x] Oversized and unsupported files are rejected with a clear message and leave no file or job.
 - [x] With AI unconfigured, upload returns `AI_NOT_CONFIGURED`, and no `Job` row or queue entry exists.
-- [ ] A 100 MB file uploads successfully through the production proxy.
+- [x] A 100 MB file uploads successfully through the production proxy.
 
 ### Pipeline
 
@@ -1057,7 +1057,7 @@ Last updated: 2026-12-25. This section is a working note, not part of the bindin
 - [x] Configure Resend in `/admin/settings` and send a test email.
 - [x] Configure the primary AI provider (Groq), test it and save.
 - [x] Sign in as a user and process a short recording end to end (458 s of audio, 2026-12-22).
-- [ ] Verify the last two acceptance criteria in section 15 on the live server: a 100 MB upload and the failed-migration test. The rest passed locally on 2026-12-25.
+- [ ] Verify the last acceptance criterion in section 15 on the live server: the failed-migration test. The rest passed on 2026-12-25.
 - [ ] Set up automatic redeploy on push (a webhook or the GitHub app); the plain Git source does not trigger by itself.
 - [x] Set up daily backups for PostgreSQL and the `appdata` volume on the VPS; restore of both tested on 2026-12-23.
 - [ ] Copy the backups to a location outside the VPS.
