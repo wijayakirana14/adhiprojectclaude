@@ -489,6 +489,21 @@ mark.is-current {
   border-color: var(--border);
 }
 
+/* Articles read longer than a summary, so their headings are larger. */
+.prose-article {
+  font-size: 16px;
+}
+.prose-article h2 {
+  font-size: 22px;
+  font-weight: 500;
+}
+.prose-article h3 {
+  font-size: 17px;
+}
+.prose-article * + h2 {
+  margin-top: 2.75rem;
+}
+
 /* Markmap canvas */
 .markmap-host svg {
   width: 100%;

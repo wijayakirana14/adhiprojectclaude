@@ -478,7 +478,7 @@ export const id: Dictionary = {
     footer: {
       tagline: "Notulen AI untuk tim yang lebih suka menuntaskan rapat daripada menuliskannya.",
       columns: [
-        { title: "Produk", links: [["Gambaran", "#product"], ["Fitur", "#features"], ["Cara kerja", "#workflow"]] },
+        { title: "Produk", links: [["Gambaran", "#product"], ["Fitur", "#features"], ["Cara kerja", "#workflow"], ["Artikel", "/id/artikel"]] },
         { title: "Ruang kerja", links: [["Masuk", "/login"], ["Catatan saya", "/dashboard"], ["Catatan baru", "/dashboard"]] },
         { title: "Bantuan", links: [["Format dan batas", "#faq"], ["Cara masuk", "#faq"], ["Privasi", "/privacy"]] },
       ],

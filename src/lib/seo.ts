@@ -1,5 +1,6 @@
 // Search and sharing metadata of the public pages. Everything else stays noindex (root layout).
 import type { Metadata } from "next";
+import { articlePath, type Article } from "@/content/articles";
 import { homePath, type Locale } from "./i18n/config";
 
 /** Public origin; read at request time because `next build` has no APP_URL. */
@@ -54,5 +55,23 @@ export function landingJsonLd(locale: Locale) {
         publisher: { "@id": `${base}/#organization` },
       },
     ],
+  };
+}
+
+export function articleJsonLd(article: Article) {
+  const base = siteUrl();
+  const organization = { "@type": "Organization", "@id": `${base}/#organization`, name: "RecordCraft", url: `${base}/`, logo: `${base}/apple-icon` };
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: article.title,
+    description: article.description,
+    image: `${base}${articlePath(article)}/opengraph-image`,
+    datePublished: article.published,
+    dateModified: article.updated,
+    inLanguage: "id",
+    mainEntityOfPage: base + articlePath(article),
+    author: organization,
+    publisher: organization,
   };
 }
