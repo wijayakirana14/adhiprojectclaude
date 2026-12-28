@@ -478,7 +478,17 @@ export const id: Dictionary = {
     footer: {
       tagline: "Notulen AI untuk tim yang lebih suka menuntaskan rapat daripada menuliskannya.",
       columns: [
-        { title: "Produk", links: [["Gambaran", "#product"], ["Fitur", "#features"], ["Cara kerja", "#workflow"], ["Artikel", "/id/artikel"]] },
+        { title: "Produk", links: [["Gambaran", "#product"], ["Fitur", "#features"], ["Cara kerja", "#workflow"]] },
+        {
+          title: "Panduan",
+          links: [
+            ["Contoh notulen rapat", "/id/artikel/contoh-notulen-rapat-organisasi-osis-kantor"],
+            ["Format notulen", "/id/artikel/contoh-format-notulen-rapat"],
+            ["Notulen dari rekaman", "/id/artikel/cara-membuat-notulen-rapat-dari-rekaman"],
+            ["Rekaman menjadi teks", "/id/artikel/cara-mengubah-rekaman-rapat-menjadi-teks"],
+            ["Semua artikel", "/id/artikel"],
+          ],
+        },
         { title: "Ruang kerja", links: [["Masuk", "/login"], ["Catatan saya", "/dashboard"], ["Catatan baru", "/dashboard"]] },
         { title: "Bantuan", links: [["Format dan batas", "#faq"], ["Cara masuk", "#faq"], ["Privasi", "/privacy"]] },
       ],

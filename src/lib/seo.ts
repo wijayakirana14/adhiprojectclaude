@@ -1,6 +1,6 @@
 // Search and sharing metadata of the public pages. Everything else stays noindex (root layout).
 import type { Metadata } from "next";
-import { articlePath, type Article } from "@/content/articles";
+import { ARTICLES_PATH, articlePath, type Article } from "@/content/articles";
 import { homePath, type Locale } from "./i18n/config";
 
 /** Public origin; read at request time because `next build` has no APP_URL. */
@@ -61,17 +61,30 @@ export function landingJsonLd(locale: Locale) {
 export function articleJsonLd(article: Article) {
   const base = siteUrl();
   const organization = { "@type": "Organization", "@id": `${base}/#organization`, name: "RecordCraft", url: `${base}/`, logo: `${base}/apple-icon` };
+  const crumbs: Array<[name: string, path: string]> = [
+    ["Beranda", "/id"],
+    ["Artikel", ARTICLES_PATH],
+    [article.title, articlePath(article)],
+  ];
   return {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: article.title,
-    description: article.description,
-    image: `${base}${articlePath(article)}/opengraph-image`,
-    datePublished: article.published,
-    dateModified: article.updated,
-    inLanguage: "id",
-    mainEntityOfPage: base + articlePath(article),
-    author: organization,
-    publisher: organization,
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        headline: article.title,
+        description: article.description,
+        image: `${base}${articlePath(article)}/opengraph-image`,
+        datePublished: article.published,
+        dateModified: article.updated,
+        inLanguage: "id",
+        mainEntityOfPage: base + articlePath(article),
+        author: organization,
+        publisher: organization,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: base + path })),
+      },
+    ],
   };
 }

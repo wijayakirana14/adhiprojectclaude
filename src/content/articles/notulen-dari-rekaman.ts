@@ -5,7 +5,7 @@ export const notulenDariRekaman: Article = {
   title: "Cara Membuat Notulen Rapat dari Rekaman Audio",
   description: "Langkah membuat notulen rapat dari rekaman audio, secara manual atau dengan AI: dari menyiapkan rekaman sampai memeriksa keputusan dan tugas.",
   published: "2026-12-25",
-  updated: "2026-12-25",
+  updated: "2026-12-28",
   body: `
 Rapat sudah selesai, rekamannya ada, tetapi notulennya belum. Kabar baiknya, rekaman membuat pekerjaan ini lebih mudah: Anda tidak perlu mengandalkan ingatan, dan setiap keputusan bisa dicek ulang.
 
@@ -64,7 +64,7 @@ cukup menjadi satu baris di notulen:
 
 ## 4. Susun dalam format notulen
 
-Notulen yang mudah dibaca biasanya berisi judul dan tanggal rapat, daftar peserta, pembahasan per topik, keputusan, dan tabel tindak lanjut. Anda bisa langsung memakai templat di [format dan contoh notulen rapat](/id/artikel/contoh-format-notulen-rapat).
+Notulen yang mudah dibaca biasanya berisi judul dan tanggal rapat, daftar peserta, pembahasan per topik, keputusan, dan tabel tindak lanjut. Anda bisa langsung memakai templat di [format dan contoh notulen rapat](/id/artikel/contoh-format-notulen-rapat), atau mengunduh [templat Word untuk kantor, organisasi, OSIS, dan RT](/id/artikel/contoh-notulen-rapat-organisasi-osis-kantor).
 
 ## 5. Periksa sebelum dibagikan
 
@@ -86,6 +86,29 @@ Langkah ini jangan dilewati, terutama kalau Anda memakai AI. Transkripsi otomati
 4. Buka catatan, periksa hasilnya, lalu unduh sebagai Word atau teks.
 
 Dua hal yang perlu Anda tahu: RecordCraft tidak menandai siapa yang sedang berbicara di transkrip, dan penanggung jawab tugas hanya terisi kalau namanya disebut dalam rapat. Setiap akun mendapat 1 jam rekaman gratis per bulan.
+
+## Hasil uji: dari rekaman dua menit ke notulen
+
+Supaya tidak hanya teori, kami menguji langkah di atas dengan rekaman rapat rekaan berdurasi sekitar dua menit. Ada tiga peserta (Rina, Budi, dan Sari) dan tiga topik. Suaranya dibuat dengan komputer, jadi lebih bersih daripada rekaman rapat sungguhan.
+
+Ini potongan transkripnya:
+
+> [00:00] ... Budi, tanggal 8 Januari masih aman? Sepertinya mepet, Rina. Halaman web baru selesai 80%, dan kita masih perlu satu minggu untuk uji coba. Oke, kita putuskan peluncurannya mundur ke tanggal 15 Januari. Budi, tolong selesaikan halaman webnya paling lambat hari Jumat, tanggal 8 Januari.
+
+Dari rekaman itu, RecordCraft menyusun daftar tugas berikut:
+
+| Tugas | Penanggung jawab | Tenggat |
+|---|---|---|
+| selesaikan halaman webnya | Budi | hari Jumat, tanggal 8 Januari |
+| kirim rencana iklan videonya | Sari | hari Selasa, tanggal 5 Januari |
+| menghubungi mereka | - | hari Jumat, tanggal 8 Januari |
+
+Dua tugas pertama benar. Tugas ketiga tidak lengkap, dan sebabnya bisa dipelajari. Di rekaman, Rina berkata, "Saya sendiri yang akan menghubungi mereka." Nama Rina tidak disebut, sehingga penanggung jawabnya kosong di daftar tugas. Di bagian ringkasan, tugas itu malah tertulis atas nama Budi.
+
+Dua pelajaran dari uji ini:
+
+1. **Ganti "saya" dengan nama.** Kalimat "Rina yang akan menghubungi kurir" menghilangkan keraguan, baik bagi AI maupun bagi orang yang membaca transkrip.
+2. **Periksa setiap tugas yang diucapkan dengan kata "saya".** Di situlah penanggung jawab paling mudah tertukar.
 
 ## Pertanyaan yang sering muncul
 

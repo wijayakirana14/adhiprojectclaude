@@ -5,7 +5,7 @@ export const formatNotulen: Article = {
   title: "Format dan Contoh Notulen Rapat yang Baik",
   description: "Format notulen rapat yang siap disalin, contoh yang sudah terisi, dan kesalahan yang sering membuat keputusan serta tugas rapat jadi tidak jelas.",
   published: "2026-12-25",
-  updated: "2026-12-25",
+  updated: "2026-12-28",
   body: `
 Notulen yang baik bisa menjawab tiga pertanyaan dalam satu menit: apa yang diputuskan, siapa yang mengerjakan, dan kapan selesai. Kalau pembaca masih harus bertanya di grup, berarti ada yang kurang.
 
@@ -32,6 +32,8 @@ Notulen berbeda dengan transkrip. Transkrip memuat semua ucapan, sedangkan notul
 Untuk rapat tim yang santai, Anda boleh meringkas kepala notulen. Bagian keputusan dan tindak lanjut sebaiknya selalu ada.
 
 ## Format yang bisa disalin
+
+Lebih suka file Word? Unduh [templat notulen rapat (.docx)](/templat/templat-notulen-rapat-kantor.docx). Untuk rapat organisasi, OSIS, dan warga RT, lihat [contoh notulen per jenis rapat](/id/artikel/contoh-notulen-rapat-organisasi-osis-kantor).
 
 **NOTULEN RAPAT**
 

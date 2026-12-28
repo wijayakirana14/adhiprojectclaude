@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUp } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { homePath } from "@/lib/i18n/config";
 import { useLocale } from "@/lib/i18n/locale-provider";
+import { cn } from "@/lib/utils";
 import { Logo } from "@/components/ui/Logo";
 import { WordsRise } from "./Motion";
 
@@ -81,7 +82,7 @@ export function Footer() {
   return (
     <footer className="border-t border-border pt-16">
       <div className="wrap">
-        <div className="grid gap-10 pb-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div className={cn("grid gap-10 pb-14 sm:grid-cols-2", f.columns.length > 3 ? "lg:grid-cols-[1.4fr_repeat(4,1fr)]" : "lg:grid-cols-[1.4fr_repeat(3,1fr)]")}>
           <div>
             <Link href={homePath(locale)} aria-label="RecordCraft">
               <Logo size={28} />

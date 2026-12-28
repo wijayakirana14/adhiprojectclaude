@@ -5,7 +5,7 @@ export const rekamanMenjadiTeks: Article = {
   title: "Cara Mengubah Rekaman Rapat Menjadi Teks",
   description: "Tiga cara mengubah rekaman rapat bahasa Indonesia menjadi teks, kelebihan dan kekurangannya, serta tips agar hasil transkripnya lebih akurat.",
   published: "2026-12-25",
-  updated: "2026-12-25",
+  updated: "2026-12-28",
   body: `
 Mencari satu kalimat di rekaman berdurasi satu jam itu melelahkan. Kalau rekamannya sudah menjadi teks, Anda tinggal mencari katanya.
 
@@ -51,6 +51,39 @@ Anda mengunggah file audio, lalu layanan mengembalikan teksnya. Untuk rapat yang
 [RecordCraft](/id) menerima file MP3, M4A, WAV, dan MPEG sampai 100 MB, dengan durasi hingga 4 jam. Dari satu unggahan, Anda mendapat transkrip dengan penanda waktu per paragraf, ringkasan, peta pikiran, dan daftar tugas. Transkripnya bisa dicari, disalin, dan diunduh sebagai Word atau teks.
 
 RecordCraft belum memisahkan suara tiap pembicara. Kalau Anda perlu tahu siapa mengucapkan apa, minta peserta menyebut nama sebelum berbicara. Kuota gratisnya 1 jam rekaman per bulan, dan cara data diproses dijelaskan di [kebijakan privasi](/privacy).
+
+### Seakurat apa hasilnya?
+
+Kami menguji RecordCraft dengan rekaman rapat rekaan berbahasa Indonesia yang naskahnya sudah diketahui, lalu membandingkan keduanya kata per kata.
+
+| Yang diperiksa | Hasil |
+|---|---|
+| Durasi rekaman | Sekitar 2 menit |
+| Jumlah kata | 173 |
+| Kata yang salah, hilang, atau bertambah | 0 |
+| Penulisan angka | Diubah menjadi digit, misalnya "delapan puluh persen" menjadi "80%" |
+| Pemisahan pembicara | Tidak ada, ucapan tiga orang menyatu dalam satu paragraf |
+
+Jangan jadikan angka nol itu sebagai patokan. Rekamannya pendek, dan suaranya dibuat dengan komputer: jernih, tanpa gema, dan tanpa orang yang berbicara bersamaan. Rekaman rapat sungguhan hampir pasti punya kesalahan. Cara terbaik untuk menilai layanan apa pun adalah mencobanya dengan beberapa menit rekaman Anda sendiri.
+
+## Menyiapkan rekaman dari Zoom, WhatsApp, atau video
+
+Banyak rekaman tidak langsung berbentuk MP3. Ini yang perlu dilakukan sebelum diunggah:
+
+| Sumber | Format yang umum | Yang perlu dilakukan |
+|---|---|---|
+| Rekaman lokal Zoom | M4A (audio) dan MP4 (video) | Pakai file M4A |
+| Rekaman Google Meet | MP4 | Ambil suaranya menjadi MP3 |
+| Pesan suara WhatsApp | OGG atau OPUS | Ubah ke MP3 |
+| Perekam suara iPhone | M4A | Biasanya bisa langsung diunggah |
+
+Kalau terbiasa memakai Terminal, program gratis FFmpeg bisa mengambil suara dari video sekaligus mengecilkan ukurannya:
+
+\`\`\`
+ffmpeg -i rapat.mp4 -vn -ac 1 -b:a 64k rapat.mp3
+\`\`\`
+
+Dengan pengaturan itu, satu jam rekaman hanya sekitar 29 MB. Perintah yang sama berlaku untuk pesan suara WhatsApp, cukup ganti nama filenya.
 
 ## Tips agar hasilnya lebih akurat
 

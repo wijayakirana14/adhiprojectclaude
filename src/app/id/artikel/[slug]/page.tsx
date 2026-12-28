@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ARTICLES, articlePath, findArticle, formatArticleDate } from "@/content/articles";
+import { ARTICLES, ARTICLES_PATH, articlePath, findArticle, formatArticleDate } from "@/content/articles";
 import { articleJsonLd } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -31,6 +31,17 @@ export default async function ArticlePage({ params }: Props) {
     <>
       {/* Fixed content from this repository, never user input. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd(article)).replace(/</g, "\\u003c") }} />
+      <nav aria-label="Lokasi halaman" className="mb-5 text-[13px] text-muted-foreground">
+        <Link href="/id" className="underline-offset-4 hover:text-ink hover:underline">
+          Beranda
+        </Link>
+        <span aria-hidden className="mx-2">
+          /
+        </span>
+        <Link href={ARTICLES_PATH} className="underline-offset-4 hover:text-ink hover:underline">
+          Artikel
+        </Link>
+      </nav>
       <article>
         <h1 className="text-balance text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-ink sm:text-[38px]">{article.title}</h1>
         <p className="mt-4 text-[13px] text-muted-foreground">
@@ -40,7 +51,14 @@ export default async function ArticlePage({ params }: Props) {
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
-              a: ({ href, children }) => <Link href={href ?? "/id"}>{children}</Link>,
+              a: ({ href, children }) =>
+                href?.endsWith(".docx") ? (
+                  <a href={href} download>
+                    {children}
+                  </a>
+                ) : (
+                  <Link href={href ?? "/id"}>{children}</Link>
+                ),
               // Wide tables scroll on their own instead of stretching the page on phones.
               table: ({ children }) => (
                 <div className="overflow-x-auto">
