@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { followUpHeading, formatTimestamp, minutesText, toMinutes, transcriptParagraphs, transcriptText } from "../src/lib/minutes";
 import { actionItemsDocx, minutesDocx, transcriptDocx } from "../src/lib/note-docx";
 import { transcribe } from "../src/shared/ai/client";
-import { generateSummary } from "../src/worker/generate";
+import type { ChatMessage } from "../src/shared/ai/client";
+import { generateActionItems, generateMindMap, generateSummary, spokenAssignee } from "../src/worker/generate";
 import { groupParagraphs } from "../src/worker/transcript";
 
 const labels = { number: "No", task: "Tugas", assignee: "PJ", due: "Tenggat", status: "Status", done: "Selesai", open: "Belum", none: "Tidak ada" };
@@ -85,4 +86,30 @@ test("participants are cleaned and never block a summary", async () => {
   assert.deepEqual((await generateSummary(reply([" Bima ", "bima", "", "Sekar"]), "x")).participants, ["Bima", "Sekar"]);
   assert.deepEqual((await generateSummary(reply("tidak ada"), "x")).participants, []);
   assert.deepEqual((await generateSummary(reply(undefined), "x")).participants, []);
+});
+
+test("an assignee must be a name that was spoken", () => {
+  const transcript = "Budi, tolong selesaikan halaman web. Saya sendiri yang akan menghubungi kurir.";
+  assert.equal(spokenAssignee("Budi", transcript), "Budi");
+  assert.equal(spokenAssignee("Pak Budi", transcript), "Pak Budi");
+  for (const wrong of ["saya", "Saya sendiri", "I", "Pembicara", "Rina", "-", null]) assert.equal(spokenAssignee(wrong, transcript), null);
+});
+
+test("action items keep spoken names and drop the rest", async () => {
+  const reply = async () => JSON.stringify([{ text: "Selesaikan halaman web", assignee: "Budi" }, { text: "Hubungi kurir", assignee: "saya sendiri" }, { text: "Kirim rencana", assignee: "Andi" }]);
+  const items = await generateActionItems(reply, "Budi, tolong selesaikan halaman web. Saya sendiri yang hubungi kurir.");
+  assert.deepEqual(items.map((i) => i.assignee), ["Budi", null, null]);
+});
+
+test("every summary and mind map request leaves task owners to the action items", async () => {
+  const asked: string[] = [];
+  const ask = async (messages: ChatMessage[]) => {
+    asked.push(messages[0]!.content);
+    return JSON.stringify({ title: "T", participants: [], summaryMarkdown: "S" });
+  };
+  const long = "Kalimat rapat. ".repeat(7000); // more than one section
+  await generateSummary(ask, long);
+  await generateMindMap(async (messages) => (asked.push(messages[0]!.content), "# A\n## B"), long, "T");
+  assert.ok(asked.length > 4);
+  for (const system of asked) assert.match(system, /leave them out/);
 });

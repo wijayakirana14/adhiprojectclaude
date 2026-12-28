@@ -424,7 +424,7 @@ A job is also the user-facing "note", so there is one id from upload to result.
 | jobId | String | FK Job |
 | position | Int | display order |
 | text | String | |
-| assignee | String? | only if a name is spoken; not diarization |
+| assignee | String? | only if the words tie a spoken name to the task; empty for "I will do it"; not diarization |
 | dueText | String? | as spoken, not parsed |
 | isDone | Boolean | default false |
 | completedAt | DateTime? | |
@@ -629,7 +629,7 @@ POST /api/jobs
 |---|---|---|---|---|
 | 0 | prepare | 0-5 | Read config; ffprobe; convert to mono 16 kHz 32 kbps MP3; split into 10-minute chunks | `audioDurationSec`, chunks in `/data/work/{jobId}/` |
 | 1 | `transcription` | 5-55 | Transcribe chunks in order; progress advances per chunk | `JobResult.transcript`, `transcriptStarts` |
-| 2 | `summary` | 55-70 | Title plus executive summary (overview, key points, decisions) | `Job.title`, `JobResult.summaryMarkdown`, `participants` |
+| 2 | `summary` | 55-70 | Title plus executive summary (overview, key points, decisions); no task owners, because the transcript has no speaker labels | `Job.title`, `JobResult.summaryMarkdown`, `participants` |
 | 3 | `action_items` | 70-85 | Extract JSON array of `{text, assignee?, dueText?}` | `ActionItem` rows |
 | 4 | `mind_map` | 85-100 | Markdown heading and list hierarchy, max depth 4 | `JobResult.mindMapMarkdown` |
 
@@ -966,6 +966,7 @@ docker compose build
 - Email status reflects acceptance by Resend, not inbox delivery.
 - Cost figures are estimates from admin-entered rates and exclude spend on failed or retried calls.
 - Transcript chunk boundaries can split a word.
+- A task someone takes on by saying "I" has no assignee, because the transcript does not show who is speaking.
 - A successful redeploy makes the site answer 404 for about 15 to 20 seconds while containers are swapped (measured on 2026-12-25).
 
 ## 15. Acceptance Criteria
