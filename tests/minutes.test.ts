@@ -112,4 +112,8 @@ test("every summary and mind map request leaves task owners to the action items"
   await generateMindMap(async (messages) => (asked.push(messages[0]!.content), "# A\n## B"), long, "T");
   assert.ok(asked.length > 4);
   for (const system of asked) assert.match(system, /leave them out/);
+  // Tasks reworded as decisions are ruled out in every mind map request too, including the partial ones.
+  const maps = asked.filter((system) => system.includes("Create a mind map"));
+  assert.ok(maps.length > 2);
+  for (const system of maps) assert.match(system, /is a task, not a decision/);
 });

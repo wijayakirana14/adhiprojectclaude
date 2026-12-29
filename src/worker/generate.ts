@@ -215,9 +215,16 @@ export function normalizeMindMap(raw: string, title: string): string | null {
   return lines.length > 1 ? lines.join("\n") : null;
 }
 
+// "Leave tasks out" alone still let them in, reworded as decisions ("two new videos will be made").
+const NO_TASKS_IN_MAP =
+  "Include topics, facts, problems and decisions only. A decision is a choice or a rule the meeting agreed on. " +
+  "Work that someone was asked or offered to do afterwards (make, send, write, contact, prepare, order, schedule, update, calculate something) is a task, not a decision: " +
+  "leave it out completely, even without a name or deadline and even when it follows from a decision. " +
+  "Before replying, check every node and remove the ones that describe such work.";
+
 export async function generateMindMap(ask: Ask, transcript: string, title: string): Promise<string> {
   const expected = 'a Markdown outline: one "#" root heading, "##" branch headings and nested "-" list items, at most 4 levels deep';
-  const task = `Create a mind map of the material. Reply with only ${expected}. Keep every node short. ${NO_TASK_OWNERS}`;
+  const task = `Create a mind map of the material. Reply with only ${expected}. Keep every node short. ${NO_TASK_OWNERS} ${NO_TASKS_IN_MAP}`;
   const sections = splitSections(transcript);
   let material = sections[0] ?? "";
   if (sections.length > 1) {
