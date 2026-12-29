@@ -16,6 +16,8 @@ export interface AdminTaskPayload {
   apiKeyEncrypted: string;
   transcriptionModel?: string;
   textModel?: string;
+  /** Set when a separate provider serves the text model. */
+  text?: { baseUrl: string; apiKeyEncrypted: string };
 }
 
 export const ADMIN_TASK_TIMEOUT_MS = 60_000;

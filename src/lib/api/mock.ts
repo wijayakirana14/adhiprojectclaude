@@ -135,6 +135,8 @@ function seed(): MockState {
         apiKeyMask: "sk-...4f2a",
         transcriptionModel: "whisper-1",
         textModel: "gpt-4o-mini",
+        textBaseUrl: null,
+        textApiKeyMask: null,
         pricePerAudioMinuteUsd: "0.006",
         pricePer1mInputTokensUsd: "0.15",
         pricePer1mOutputTokensUsd: "0.60",
@@ -456,12 +458,18 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
       if (!input.apiKey && (!prev || prev.baseUrl !== input.baseUrl)) {
         return fail(400, "API_KEY_REQUIRED", prev ? "The base URL changed, so enter the API key again." : "An API key is required.");
       }
+      const textBaseUrl = input.textBaseUrl ?? null;
+      if (textBaseUrl && !input.textApiKey && prev?.textBaseUrl !== textBaseUrl) {
+        return fail(400, "TEXT_API_KEY_REQUIRED", "An API key is required for the text provider.");
+      }
       const cfg: AiProviderConfigView = {
         role: role.toUpperCase() as ProviderRole,
         baseUrl: input.baseUrl,
         apiKeyMask: input.apiKey ? mask(input.apiKey) : (prev?.apiKeyMask ?? "***"),
         transcriptionModel: input.transcriptionModel,
         textModel: input.textModel,
+        textBaseUrl,
+        textApiKeyMask: !textBaseUrl ? null : input.textApiKey ? mask(input.textApiKey) : (prev?.textApiKeyMask ?? "***"),
         pricePerAudioMinuteUsd: input.pricePerAudioMinuteUsd ?? null,
         pricePer1mInputTokensUsd: input.pricePer1mInputTokensUsd ?? null,
         pricePer1mOutputTokensUsd: input.pricePer1mOutputTokensUsd ?? null,

@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { JobStage, Prisma, ProviderUsed } from "@prisma/client";
+import type { AiProviderConfig, JobStage, Prisma, ProviderUsed } from "@prisma/client";
 import { UnrecoverableError } from "bullmq";
 import { chatCompletion, transcribe, type ChatMessage, type Provider } from "../shared/ai/client";
 import { PipelineError, toPipelineError } from "../shared/ai/errors";
@@ -111,23 +111,33 @@ class Run {
   }
 }
 
-async function loadProviders(): Promise<Providers> {
-  const rows = await loadAiRows();
+/** The text model may be served by another host than transcription; each has its own fallback chain. */
+export function openProviders(rows: { primary: AiProviderConfig | null; fallback: AiProviderConfig | null }): { transcription: Providers; text: Providers } {
   if (!rows.primary) throw new PipelineError("CONFIG_INVALID");
-  const open = (row: NonNullable<typeof rows.primary>): Provider => {
+  const open = (row: AiProviderConfig): { transcription: Provider; text: Provider } => {
     try {
-      return {
+      const transcription: Provider = {
         role: row.role,
         baseUrl: row.baseUrl,
         apiKey: decryptSecret(row.apiKeyEncrypted),
         transcriptionModel: row.transcriptionModel,
         textModel: row.textModel,
       };
+      const text =
+        row.textBaseUrl && row.textApiKeyEncrypted
+          ? { ...transcription, baseUrl: row.textBaseUrl, apiKey: decryptSecret(row.textApiKeyEncrypted) }
+          : transcription;
+      return { transcription, text };
     } catch {
       throw new PipelineError("CONFIG_INVALID");
     }
   };
-  return { primary: open(rows.primary), fallback: rows.fallback ? open(rows.fallback) : null };
+  const primary = open(rows.primary);
+  const fallback = rows.fallback ? open(rows.fallback) : null;
+  return {
+    transcription: { primary: primary.transcription, fallback: fallback?.transcription ?? null },
+    text: { primary: primary.text, fallback: fallback?.text ?? null },
+  };
 }
 
 interface CachedChunk {
@@ -177,19 +187,19 @@ async function runStages(run: Run): Promise<void> {
   run.stageProviders = (job.stageProviders as StageProviders | null) ?? {};
   run.providerUsed = job.providerUsed;
 
-  const providers = await loadProviders(); // fresh for every job (PRD §7)
+  const providers = openProviders(await loadAiRows()); // fresh for every job (PRD §7)
   const done = await db.jobResult.upsert({ where: { jobId: job.id }, update: {}, create: { jobId: job.id } });
 
   const asker =
     (stage: JobStage): Ask =>
     async (messages: ChatMessage[]) => {
-      const { value, provider } = await withFallback(providers, (p) => chatCompletion(p, messages, run.signal), run.signal);
+      const { value, provider } = await withFallback(providers.text, (p) => chatCompletion(p, messages, run.signal), run.signal);
       await run.record(stage, provider, provider.textModel, { inputTokens: value.inputTokens, outputTokens: value.outputTokens });
       return value.text;
     };
 
   // A stage whose output already exists is skipped.
-  const transcript = done.transcript ?? (await transcriptionStage(run, providers, job.filePath));
+  const transcript = done.transcript ?? (await transcriptionStage(run, providers.transcription, job.filePath));
 
   let title = job.title;
   if (done.summaryMarkdown === null) {

@@ -72,9 +72,9 @@ export const api = {
   saveAiConfig: (role: RoleSlug, input: AiConfigInput) =>
     request<{ config: AiProviderConfigView }>("PUT", `/api/admin/config/ai/${role}`, input),
   deleteFallback: () => request<void>("DELETE", "/api/admin/config/ai/fallback"),
-  fetchModels: (role: RoleSlug, body: { baseUrl?: string; apiKey?: string }) =>
+  fetchModels: (role: RoleSlug, body: { baseUrl?: string; apiKey?: string; service?: "main" | "text" }) =>
     request<TaskAccepted>("POST", `/api/admin/config/ai/${role}/models`, body),
-  testAi: (role: RoleSlug, body: { baseUrl?: string; apiKey?: string; transcriptionModel?: string; textModel?: string }) =>
+  testAi: (role: RoleSlug, body: Partial<Pick<AiConfigInput, "baseUrl" | "apiKey" | "transcriptionModel" | "textModel" | "textBaseUrl" | "textApiKey">>) =>
     request<TaskAccepted>("POST", `/api/admin/config/ai/${role}/test`, body),
   task: <R>(taskId: string) => request<TaskState<R>>("GET", `/api/admin/tasks/${encodeURIComponent(taskId)}`),
   getEmailConfig: () => request<EmailConfigView | null>("GET", "/api/admin/config/email"),

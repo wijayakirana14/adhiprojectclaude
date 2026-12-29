@@ -116,6 +116,10 @@ model AiProviderConfig {
   apiKeyMask                String
   transcriptionModel        String
   textModel                 String
+  /// Set together, or all null when the provider above also serves the text model.
+  textBaseUrl               String?
+  textApiKeyEncrypted       String?
+  textApiKeyMask            String?
   pricePerAudioMinuteUsd    Decimal?     @db.Decimal(12, 6)
   pricePer1mInputTokensUsd  Decimal?     @db.Decimal(12, 6)
   pricePer1mOutputTokensUsd Decimal?     @db.Decimal(12, 6)

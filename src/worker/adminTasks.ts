@@ -53,11 +53,14 @@ export async function runAdminTask(payload: AdminTaskPayload, createdAt: number)
     textModel: payload.textModel ?? "",
     transcriptionModel: payload.transcriptionModel ?? "",
   };
+  const textProvider: Provider = payload.text
+    ? { ...provider, baseUrl: payload.text.baseUrl, apiKey: decryptSecret(payload.text.apiKeyEncrypted) }
+    : provider;
   const [text, transcription] = await Promise.all([
     check(
-      apiKey,
-      () => chatCompletion(provider, [{ role: "user", content: "Reply with the single word OK." }], signal),
-      (e) => hint(e, payload.baseUrl, "text"),
+      textProvider.apiKey,
+      () => chatCompletion(textProvider, [{ role: "user", content: "Reply with the single word OK." }], signal),
+      (e) => hint(e, textProvider.baseUrl, "text"),
     ),
     check(
       apiKey,

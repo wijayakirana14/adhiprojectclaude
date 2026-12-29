@@ -2,7 +2,7 @@
 // including when the AI or email provider changes, and update PRIVACY_UPDATED.
 import type { Locale } from "@/lib/i18n/config";
 
-export const PRIVACY_UPDATED = "2026-12-23";
+export const PRIVACY_UPDATED = "2026-12-29";
 
 interface Policy {
   title: string;
@@ -47,7 +47,8 @@ export const privacy: Record<Locale, Policy> = {
       {
         title: "Pihak yang ikut memproses data",
         items: [
-          ["Groq", "menerima audio untuk ditranskripsi dan teks transkrip untuk membuat ringkasan, peta pikiran, dan daftar tugas."],
+          ["Groq", "menerima audio untuk ditranskripsi."],
+          ["SumoPod AI", "menerima teks transkrip untuk membuat ringkasan, peta pikiran, dan daftar tugas, lalu meneruskannya ke penyedia model AI yang kami pilih."],
           ["Resend", "mengirim email kami, sehingga menerima alamat email Anda dan isi email, termasuk judul catatan atau nama file."],
           ["Google", "hanya jika Anda memilih masuk dengan Google."],
           ["Penyedia server", "aplikasi dan datanya berada di server sewaan di Jakarta, Indonesia."],
@@ -133,7 +134,8 @@ export const privacy: Record<Locale, Policy> = {
       {
         title: "Who else processes data",
         items: [
-          ["Groq", "receives the audio to transcribe it, and the transcript text to create the summary, mind map and action items."],
+          ["Groq", "receives the audio to transcribe it."],
+          ["SumoPod AI", "receives the transcript text to create the summary, mind map and action items, and passes it to the AI model provider we choose."],
           ["Resend", "delivers our emails, so it receives your email address and the email's content, including note titles or file names."],
           ["Google", "only if you choose to sign in with Google."],
           ["Server provider", "the app and its data are on a rented server in Jakarta, Indonesia."],

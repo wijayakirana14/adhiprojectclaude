@@ -30,6 +30,7 @@ export async function isAiReady(): Promise<boolean> {
   if (!row) return false;
   try {
     decryptSecret(row.apiKeyEncrypted);
+    if (row.textApiKeyEncrypted) decryptSecret(row.textApiKeyEncrypted);
     return true;
   } catch {
     return false;

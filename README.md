@@ -125,10 +125,13 @@ docker compose -p <appName> -f ./docker-compose.yml run --rm migrate \
 
 ### AI provider requirements
 
-Any OpenAI-compatible API works, but it must offer **both** endpoints on the same base URL:
+Any OpenAI-compatible API works. These two endpoints are needed:
 
 - `POST {baseUrl}/chat/completions` for the summary, action items and mind map
 - `POST {baseUrl}/audio/transcriptions` for the transcript
+
+One provider can serve both. If your text provider doesn't transcribe audio, tick **Use a different
+provider for the text model** in the admin settings and enter its base URL and API key there.
 
 The base URL normally ends in `/v1`, for example `https://api.openai.com/v1` (models such as
 `whisper-1` for transcription and `gpt-4o-mini` for text). Use **Fetch models** to see what a

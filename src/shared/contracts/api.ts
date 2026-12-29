@@ -163,6 +163,9 @@ export interface AiProviderConfigView {
   apiKeyMask: string;
   transcriptionModel: string;
   textModel: string;
+  /** Null when the provider above also serves the text model. */
+  textBaseUrl: string | null;
+  textApiKeyMask: string | null;
   pricePerAudioMinuteUsd: string | null;
   pricePer1mInputTokensUsd: string | null;
   pricePer1mOutputTokensUsd: string | null;
@@ -179,6 +182,8 @@ export interface AiConfigInput {
   apiKey?: string;
   transcriptionModel: string;
   textModel: string;
+  textBaseUrl?: string | null;
+  textApiKey?: string;
   pricePerAudioMinuteUsd?: string | null;
   pricePer1mInputTokensUsd?: string | null;
   pricePer1mOutputTokensUsd?: string | null;

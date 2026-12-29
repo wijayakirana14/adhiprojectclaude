@@ -157,7 +157,7 @@ P0 blocks the release; P1 ships in v1 but may be built after all P0 items.
 | Delete note | The owner deletes a completed or failed note after a confirmation; removes its files and content, keeps usage totals | P1 |
 | Result emails | Success and failure notifications | P0 |
 | Admin auth | Email + password, independent of email delivery | P0 |
-| AI configuration | Primary and optional fallback: base URL, API key, transcription model, text model | P0 |
+| AI configuration | Primary and optional fallback: base URL, API key, transcription model, text model, and optionally a separate base URL and key for the text model | P0 |
 | Fetch models | Loads the model list from the provider into the model selectors | P1 |
 | Test connection | Verifies each AI provider through the worker | P0 |
 | Resend configuration | API key, sender name, sender email, plus "Send test email" | P0 |
@@ -355,6 +355,9 @@ All `id` fields are `String` (cuid). All timestamps are `DateTime` in UTC.
 | apiKeyMask | String | e.g. `sk-...4f2a` |
 | transcriptionModel | String | |
 | textModel | String | |
+| textBaseUrl | String? | separate provider for the text model; null means `baseUrl` serves it |
+| textApiKeyEncrypted | String? | AES-256-GCM; set together with `textBaseUrl` |
+| textApiKeyMask | String? | |
 | pricePerAudioMinuteUsd | Decimal? | for cost estimates |
 | pricePer1mInputTokensUsd | Decimal? | for cost estimates |
 | pricePer1mOutputTokensUsd | Decimal? | for cost estimates |
@@ -557,10 +560,10 @@ Conventions:
 | POST | `/api/admin/auth/logout` | admin | - | `204` |
 | GET | `/api/admin/me` | admin | - | `200 {admin}` |
 | GET | `/api/admin/config/ai` | admin | - | `200 {primary, fallback}` with `apiKeyMask`, never the key |
-| PUT | `/api/admin/config/ai/:role` | admin | `{baseUrl, apiKey?, transcriptionModel, textModel, pricePerAudioMinuteUsd?, pricePer1mInputTokensUsd?, pricePer1mOutputTokensUsd?}` | `200 {config}` masked; `400 API_KEY_REQUIRED` |
+| PUT | `/api/admin/config/ai/:role` | admin | `{baseUrl, apiKey?, transcriptionModel, textModel, textBaseUrl?, textApiKey?, pricePerAudioMinuteUsd?, pricePer1mInputTokensUsd?, pricePer1mOutputTokensUsd?}` | `200 {config}` masked; `400 API_KEY_REQUIRED`, `400 TEXT_API_KEY_REQUIRED` |
 | DELETE | `/api/admin/config/ai/fallback` | admin | - | `204` |
-| POST | `/api/admin/config/ai/:role/models` | admin | `{baseUrl?, apiKey?}` | `202 {taskId}` |
-| POST | `/api/admin/config/ai/:role/test` | admin | `{baseUrl?, apiKey?, transcriptionModel?, textModel?}` | `202 {taskId}` |
+| POST | `/api/admin/config/ai/:role/models` | admin | `{baseUrl?, apiKey?, service?: main\|text}` | `202 {taskId}` |
+| POST | `/api/admin/config/ai/:role/test` | admin | `{baseUrl?, apiKey?, transcriptionModel?, textModel?, textBaseUrl?, textApiKey?}` | `202 {taskId}` |
 | GET | `/api/admin/tasks/:taskId` | admin | - | `200 {state: pending\|done\|error, result?, error?}` |
 | GET | `/api/admin/config/email` | admin | - | `200 {apiKeyMask, senderName, senderEmail}` or `200 null` |
 | PUT | `/api/admin/config/email` | admin | `{apiKey?, senderName, senderEmail}` | `200 {config}` masked; `400 API_KEY_REQUIRED` |
@@ -573,7 +576,7 @@ Conventions:
 | DELETE | `/api/admin/plans/:id` | admin | - | `204`; `404` when already cancelled |
 | GET | `/api/admin/queue-health` | admin | - | `200 {waiting, active, delayed, failed}` |
 
-`:role` is `primary` or `fallback`. Omitting `apiKey` keeps the stored key; if `baseUrl` differs from the stored value, `apiKey` is required so a stored key is never sent to a new host.
+`:role` is `primary` or `fallback`. Omitting `apiKey` keeps the stored key; if `baseUrl` differs from the stored value, `apiKey` is required so a stored key is never sent to a new host. `textBaseUrl` and `textApiKey` follow the same rule; saving without `textBaseUrl` removes the separate text provider.
 
 `waiting`, `active`, and `delayed` come from BullMQ; `failed` counts `Job` rows with status `failed` so it survives queue cleanup.
 
@@ -687,6 +690,7 @@ for each AI call:
 
 - Request timeouts: 300s per transcription chunk, 120s per text call.
 - SDK built-in retries are disabled so that retry counts stay accurate.
+- Each role may use a separate provider for text calls. Transcription calls then go only to the transcription hosts and text calls only to the text hosts, in the same primary-then-fallback order.
 - `providerUsed` is `MIXED` when different calls in one job succeeded on different providers.
 
 ### Retry

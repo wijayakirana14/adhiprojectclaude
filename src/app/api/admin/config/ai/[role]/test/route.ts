@@ -11,6 +11,8 @@ const schema = z.object({
   apiKey: apiKeySchema,
   transcriptionModel: modelSchema.optional(),
   textModel: modelSchema.optional(),
+  textBaseUrl: baseUrlSchema.nullish(),
+  textApiKey: apiKeySchema,
 });
 
 export const POST = route<{ role: string }>(async (req, params) => {

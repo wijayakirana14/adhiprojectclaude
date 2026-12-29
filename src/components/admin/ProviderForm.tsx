@@ -18,6 +18,9 @@ interface Form {
   apiKey: string;
   transcriptionModel: string;
   textModel: string;
+  separateText: boolean;
+  textBaseUrl: string;
+  textApiKey: string;
   pricePerAudioMinuteUsd: string;
   pricePer1mInputTokensUsd: string;
   pricePer1mOutputTokensUsd: string;
@@ -28,13 +31,19 @@ const fromStored = (c: AiProviderConfigView | null): Form => ({
   apiKey: "",
   transcriptionModel: c?.transcriptionModel ?? "",
   textModel: c?.textModel ?? "",
+  separateText: !!c?.textBaseUrl,
+  textBaseUrl: c?.textBaseUrl ?? "",
+  textApiKey: "",
   pricePerAudioMinuteUsd: c?.pricePerAudioMinuteUsd ?? "",
   pricePer1mInputTokensUsd: c?.pricePer1mInputTokensUsd ?? "",
   pricePer1mOutputTokensUsd: c?.pricePer1mOutputTokensUsd ?? "",
 });
 
+type Service = "main" | "text";
 type TestState = { kind: "idle" } | { kind: "testing" } | { kind: "done"; result: TestConnectionResult } | { kind: "error"; message: string };
 type Errors = Partial<Record<keyof Form, string>>;
+
+const URL_HELP = "Enter a full URL, e.g. https://api.openai.com/v1";
 
 function isUrl(v: string) {
   try {
@@ -63,9 +72,9 @@ export function ProviderForm({
   const uid = useId();
   const [form, setForm] = useState<Form>(() => fromStored(stored));
   const [errors, setErrors] = useState<Errors>({});
-  const [models, setModels] = useState<string[]>([]);
+  const [models, setModels] = useState<Record<Service, string[]>>({ main: [], text: [] });
   const [modelsMsg, setModelsMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
-  const [fetching, setFetching] = useState(false);
+  const [fetching, setFetching] = useState<Service | null>(null);
   const [test, setTest] = useState<TestState>({ kind: "idle" });
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
@@ -84,32 +93,49 @@ export function ProviderForm({
   const baseUrlChanged = !!stored && form.baseUrl.trim() !== stored.baseUrl;
   const keyNeeded = !stored || baseUrlChanged;
 
-  /** Credentials for admin tasks: only what the admin typed, never the stored key for a new host. */
-  const credentials = (): { baseUrl?: string; apiKey?: string } | null => {
+  const storedTextUrl = stored?.textBaseUrl ?? null;
+  const textUrlChanged = !!storedTextUrl && form.textBaseUrl.trim() !== storedTextUrl;
+  const textKeyNeeded = !storedTextUrl || textUrlChanged;
+
+  const mainErrors = (): Errors => {
     const e: Errors = {};
-    if (!isUrl(form.baseUrl.trim())) e.baseUrl = "Enter a full URL, e.g. https://api.openai.com/v1";
-    if (keyNeeded && !form.apiKey.trim())
-      e.apiKey = stored ? "The base URL changed, so enter the API key again." : "Enter the API key first.";
-    if (Object.keys(e).length) {
-      setErrors((x) => ({ ...x, ...e }));
-      return null;
-    }
-    return {
-      baseUrl: form.baseUrl.trim(),
-      ...(form.apiKey.trim() ? { apiKey: form.apiKey.trim() } : {}),
-    };
+    if (!isUrl(form.baseUrl.trim())) e.baseUrl = URL_HELP;
+    if (keyNeeded && !form.apiKey.trim()) e.apiKey = stored ? "The base URL changed, so enter the API key again." : "An API key is required.";
+    return e;
+  };
+  const textErrors = (): Errors => {
+    const e: Errors = {};
+    if (!form.separateText) return e;
+    if (!isUrl(form.textBaseUrl.trim())) e.textBaseUrl = URL_HELP;
+    if (textKeyNeeded && !form.textApiKey.trim()) e.textApiKey = storedTextUrl ? "The base URL changed, so enter the API key again." : "An API key is required.";
+    return e;
+  };
+  const valid = (e: Errors) => {
+    if (!Object.keys(e).length) return true;
+    setErrors((x) => ({ ...x, ...e }));
+    return false;
   };
 
-  const fetchModels = async () => {
-    const c = credentials();
-    if (!c) return;
-    setFetching(true);
+  /** Only what the admin typed: the server decides whether a stored key may be used. */
+  const mainCredentials = () => ({ baseUrl: form.baseUrl.trim(), ...(form.apiKey.trim() ? { apiKey: form.apiKey.trim() } : {}) });
+  const textCredentials = () =>
+    form.separateText
+      ? { textBaseUrl: form.textBaseUrl.trim(), ...(form.textApiKey.trim() ? { textApiKey: form.textApiKey.trim() } : {}) }
+      : { textBaseUrl: null };
+
+  const fetchModels = async (service: Service) => {
+    if (!valid(service === "main" ? mainErrors() : textErrors())) return;
+    const c =
+      service === "main"
+        ? mainCredentials()
+        : { baseUrl: form.textBaseUrl.trim(), ...(form.textApiKey.trim() ? { apiKey: form.textApiKey.trim() } : {}) };
+    setFetching(service);
     setModelsMsg(null);
     abort.current = new AbortController();
     try {
-      const { taskId } = await api.fetchModels(role, c);
+      const { taskId } = await api.fetchModels(role, { ...c, service });
       const r = await waitForTask<FetchModelsResult>(taskId, abort.current.signal);
-      setModels(r.models);
+      setModels((m) => ({ ...m, [service]: r.models }));
       setModelsMsg(
         r.models.length
           ? { tone: "ok", text: `Found ${r.models.length} models. Pick one from the suggestions or keep typing.` }
@@ -118,18 +144,18 @@ export function ProviderForm({
     } catch (e) {
       setModelsMsg({ tone: "err", text: `${e instanceof Error ? e.message : "Couldn't fetch models."} You can still type a model name.` });
     } finally {
-      setFetching(false);
+      setFetching(null);
     }
   };
 
   const runTest = async () => {
-    const c = credentials();
-    if (!c) return;
+    if (!valid({ ...mainErrors(), ...textErrors() })) return;
     setTest({ kind: "testing" });
     abort.current = new AbortController();
     try {
       const { taskId } = await api.testAi(role, {
-        ...c,
+        ...mainCredentials(),
+        ...textCredentials(),
         transcriptionModel: form.transcriptionModel.trim() || undefined,
         textModel: form.textModel.trim() || undefined,
       });
@@ -141,9 +167,7 @@ export function ProviderForm({
 
   const save = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    const e: Errors = {};
-    if (!isUrl(form.baseUrl.trim())) e.baseUrl = "Enter a full URL, e.g. https://api.openai.com/v1";
-    if (keyNeeded && !form.apiKey.trim()) e.apiKey = stored ? "The base URL changed, so enter the API key again." : "An API key is required.";
+    const e: Errors = { ...mainErrors(), ...textErrors() };
     if (!form.transcriptionModel.trim()) e.transcriptionModel = "Pick or type a transcription model.";
     if (!form.textModel.trim()) e.textModel = "Pick or type a text model.";
     for (const k of ["pricePerAudioMinuteUsd", "pricePer1mInputTokensUsd", "pricePer1mOutputTokensUsd"] as const)
@@ -156,8 +180,8 @@ export function ProviderForm({
     try {
       const rate = (v: string) => (v.trim() === "" ? null : v.trim());
       const { config } = await api.saveAiConfig(role, {
-        baseUrl: form.baseUrl.trim(),
-        ...(form.apiKey.trim() ? { apiKey: form.apiKey.trim() } : {}),
+        ...mainCredentials(),
+        ...textCredentials(),
         transcriptionModel: form.transcriptionModel.trim(),
         textModel: form.textModel.trim(),
         pricePerAudioMinuteUsd: rate(form.pricePerAudioMinuteUsd),
@@ -169,6 +193,7 @@ export function ProviderForm({
       setSaveMsg({ tone: "ok", text: "Saved. The next job uses these settings." });
     } catch (err) {
       if (err instanceof ApiError && err.code === "API_KEY_REQUIRED") setErrors({ apiKey: err.message });
+      else if (err instanceof ApiError && err.code === "TEXT_API_KEY_REQUIRED") setErrors({ textApiKey: err.message });
       else setSaveMsg({ tone: "err", text: err instanceof ApiError ? err.message : "Couldn't save. Try again." });
     } finally {
       setSaving(false);
@@ -190,6 +215,7 @@ export function ProviderForm({
   const f = (k: string) => `${uid}-${k}`;
   const testing = test.kind === "testing";
   const listId = f("models");
+  const textListId = f("text-models");
   const hasRates = !!(stored?.pricePerAudioMinuteUsd || stored?.pricePer1mInputTokensUsd || stored?.pricePer1mOutputTokensUsd);
   const headingId = `ai-${role}`;
 
@@ -253,13 +279,18 @@ export function ProviderForm({
         <div className="flex flex-col gap-3 rounded-xl bg-canvas p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-medium">Models</span>
-            <Button variant="secondary" size="sm" className="rounded-lg font-medium" loading={fetching} onClick={() => void fetchModels()}>
-              {!fetching && <IconRetry size={16} />}
-              {fetching ? "Fetching…" : "Fetch models"}
+            <Button variant="secondary" size="sm" className="rounded-lg font-medium" loading={fetching === "main"} disabled={fetching !== null} onClick={() => void fetchModels("main")}>
+              {fetching !== "main" && <IconRetry size={16} />}
+              {fetching === "main" ? "Fetching…" : "Fetch models"}
             </Button>
           </div>
           <datalist id={listId}>
-            {models.map((m) => (
+            {models.main.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+          <datalist id={textListId}>
+            {models.text.map((m) => (
               <option key={m} value={m} />
             ))}
           </datalist>
@@ -279,7 +310,7 @@ export function ProviderForm({
             <Field id={f("xmodel")} label="Text model" labelClassName="text-[13px]" error={errors.textModel}>
               <Input
                 id={f("xmodel")}
-                list={listId}
+                list={form.separateText ? textListId : listId}
                 autoComplete="off"
                 spellCheck={false}
                 placeholder="Pick or type a model"
@@ -289,6 +320,54 @@ export function ProviderForm({
               />
             </Field>
           </div>
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+            <input type="checkbox" className="mt-1" checked={form.separateText} onChange={(e) => set("separateText", e.target.checked)} />
+            <span>
+              Use a different provider for the text model
+              <span className="block text-[13px] text-subtle">The provider above then only transcribes audio.</span>
+            </span>
+          </label>
+          {form.separateText && (
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+              <Field id={f("textBaseUrl")} label="Text provider base URL" labelClassName="text-[13px]" error={errors.textBaseUrl}>
+                <Input
+                  id={f("textBaseUrl")}
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="https://ai.sumopod.com/v1"
+                  value={form.textBaseUrl}
+                  aria-invalid={!!errors.textBaseUrl || undefined}
+                  onChange={(e) => set("textBaseUrl", e.target.value)}
+                />
+              </Field>
+              <Field
+                id={f("textApiKey")}
+                label="Text provider API key"
+                labelClassName="text-[13px]"
+                error={errors.textApiKey}
+                help={textKeyNeeded ? "Stored encrypted. Only a masked version is shown after saving." : "Leave empty to keep the stored key."}
+              >
+                <Input
+                  id={f("textApiKey")}
+                  type="password"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  placeholder={textKeyNeeded ? "Paste API key" : (stored?.textApiKeyMask ?? "")}
+                  value={form.textApiKey}
+                  aria-invalid={!!errors.textApiKey || undefined}
+                  onChange={(e) => set("textApiKey", e.target.value)}
+                />
+              </Field>
+              <div>
+                <Button variant="secondary" size="sm" className="rounded-lg font-medium" loading={fetching === "text"} disabled={fetching !== null} onClick={() => void fetchModels("text")}>
+                  {fetching !== "text" && <IconRetry size={16} />}
+                  {fetching === "text" ? "Fetching…" : "Fetch text models"}
+                </Button>
+              </div>
+            </div>
+          )}
           <span role="status" className={cx("text-[13px]", modelsMsg?.tone === "err" ? "text-err-pill" : modelsMsg ? "text-ok-ink" : "text-subtle")}>
             {modelsMsg?.text ?? "Some providers don't list their models. You can type a model name instead."}
           </span>
