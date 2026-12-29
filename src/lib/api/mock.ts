@@ -16,6 +16,7 @@ import type {
   JobStage,
   JobStatus,
   ProviderRole,
+  SupportView,
 } from "@/shared/contracts/api";
 import { ACCEPTED_EXTENSIONS, DEFAULT_MAX_UPLOAD_SIZE } from "@/shared/contracts/api";
 import { FREE_QUOTA_SEC, freeMonthEnd, grantStatus, planExpiry, PLANS } from "@/shared/billing/plans";
@@ -54,6 +55,7 @@ interface MockState {
   emails: EmailLogItem[];
   tasks: Record<string, MockTask>;
   grants?: MockGrant[];
+  support?: SupportView;
 }
 
 type MockGrant = Omit<AdminGrantItem, "status" | "usedSec"> & { cancelled: boolean };
@@ -356,7 +358,7 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
     s.userEmail = null;
     return ok(null, 204);
   }
-  if (p.startsWith("/api/jobs") || p === "/api/me" || p === "/api/billing") {
+  if (p.startsWith("/api/jobs") || p === "/api/me" || p === "/api/billing" || p.startsWith("/api/support")) {
     const g = userGuard();
     if (g) return g;
     const me = s.userEmail as string;
@@ -365,6 +367,19 @@ function route(s: MockState, method: Method, rawPath: string, b: Record<string, 
       return ok({ user: { id: "u_" + me, email: me }, aiReady: !!s.ai.primary, maxUploadSize: DEFAULT_MAX_UPLOAD_SIZE });
     }
     if (method === "GET" && p === "/api/billing") return ok(billing(s, me));
+    if (p === "/api/support/read") return ok(null, 204);
+    if (p === "/api/support") {
+      const chat = (s.support ??= { enabled: true, messages: [], human: false, unread: 0 });
+      if (method === "POST") {
+        const body = String(b.message);
+        if (body.includes("error")) return fail(502, "SUPPORT_UNAVAILABLE", "Your message could not be delivered.");
+        const at = new Date().toISOString();
+        chat.messages.push({ id: id(), sender: "USER", body, createdAt: at });
+        if (!chat.human) chat.messages.push({ id: id(), sender: "AI", body: "Demo: this is where the assistant's answer appears.", createdAt: at });
+        if (/team|tim|orang|person/i.test(body)) chat.human = true;
+      }
+      return ok(chat);
+    }
     if (method === "GET" && p === "/api/jobs") {
       const list = s.jobs
         .filter((j) => j.userEmail === me)

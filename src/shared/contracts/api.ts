@@ -91,6 +91,28 @@ export interface GrantInput {
   note?: string;
 }
 
+// ---------- Help chat ----------
+export type SupportSender = "USER" | "AI" | "TEAM";
+
+export interface SupportMessageView {
+  id: string;
+  sender: SupportSender;
+  body: string;
+  createdAt: string;
+}
+
+export interface SupportView {
+  /** False while the chat is not configured; the button is hidden. */
+  enabled: boolean;
+  /** Oldest first. */
+  messages: SupportMessageView[];
+  /** A person is answering; the AI stays quiet. */
+  human: boolean;
+  unread: number;
+}
+
+export const SUPPORT_MAX_LENGTH = 1000;
+
 // ---------- Jobs ----------
 export interface JobListItem {
   id: string;

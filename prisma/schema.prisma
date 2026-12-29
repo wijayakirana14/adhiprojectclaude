@@ -52,12 +52,13 @@ model User {
   createdAt   DateTime  @default(now())
   lastLoginAt DateTime?
 
-  sessions     UserSession[]
-  jobs         Job[]
-  usageEntries UsageEntry[]
-  emailLogs    EmailLog[]
-  planGrants   PlanGrant[]
-  quotaCharges QuotaCharge[]
+  sessions      UserSession[]
+  jobs          Job[]
+  usageEntries  UsageEntry[]
+  emailLogs     EmailLog[]
+  planGrants    PlanGrant[]
+  quotaCharges  QuotaCharge[]
+  supportThread SupportThread?
 }
 
 model LoginToken {
@@ -286,4 +287,37 @@ model EmailLog {
   job  Job?  @relation(fields: [jobId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+}
+
+enum SupportSender {
+  USER
+  AI
+  TEAM
+}
+
+/// The help chat of one user (PRD §8). Its id is what Telegram replies are matched on.
+model SupportThread {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  /// While in the future, a person answers and the AI stays quiet.
+  humanUntil DateTime?
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages SupportMessage[]
+}
+
+model SupportMessage {
+  id         String        @id @default(cuid())
+  threadId   String
+  sender     SupportSender
+  body       String
+  /// Telegram message id, so a repeated delivery is stored once.
+  externalId String?       @unique
+  createdAt  DateTime      @default(now())
+
+  thread SupportThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
 }

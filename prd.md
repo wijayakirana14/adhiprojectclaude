@@ -124,6 +124,7 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | `/admin/usage` | Per-user totals for a date range | default, empty |
 | `/admin/plans` | Form to activate a plan; table of plans | default, empty, confirm, unknown account, cancelled |
 | `/admin/emails` | Email log table | default, empty |
+| User pages | Help chat: round button at the bottom right opening a panel (full width on phones) | hidden when not configured, empty, writing an answer, handed to the team, unread badge, send error, limit reached |
 | `/billing` | Quota left, plan catalogue, plan history | free only, with plans, sales closed, load error |
 | `/admin/settings` | AI primary, AI fallback, Resend forms | unconfigured, saved (masked key), testing, test passed, test failed |
 
@@ -155,6 +156,7 @@ P0 blocks the release; P1 ships in v1 but may be built after all P0 items.
 | Plans | One-time pack (5 h, 90 days, Rp25,000), Personal (10 h, 30 days, Rp49,000), Pro (25 h, 30 days, Rp119,000); all features in every plan; no automatic renewal | P1 |
 | Plan activation | The admin activates or cancels a plan for an account | P1 |
 | Delete note | The owner deletes a completed or failed note after a confirmation; removes its files and content, keeps usage totals | P1 |
+| Help chat | Signed-in users ask questions in the dashboard; the AI answers first, and the team takes over from Telegram through n8n | P1 |
 | Result emails | Success and failure notifications | P0 |
 | Admin auth | Email + password, independent of email delivery | P0 |
 | AI configuration | Primary and optional fallback: base URL, API key, transcription model, text model, and optionally a separate base URL and key for the text model | P0 |
@@ -482,6 +484,27 @@ Quota rules:
 - Failed jobs use no quota. Deleting a note gives none back. Notes stay readable without quota.
 - Usage from before the feature (2026-12-23) is not charged.
 
+### SupportThread
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK; sent to Telegram as `#rc_{id}` so a reply finds its conversation |
+| userId | String | FK User, unique: one conversation per user |
+| humanUntil | DateTime? | while in the future, the AI stays quiet; set 12 hours ahead by a hand-off or a team reply |
+| readAt | DateTime? | for the unread badge |
+| createdAt | DateTime | |
+
+### SupportMessage
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | PK |
+| threadId | String | FK SupportThread |
+| sender | Enum `USER`, `AI`, `TEAM` | |
+| body | String | |
+| externalId | String? | unique, `tg_{chat}_{message}`; a repeated delivery is stored once |
+| createdAt | DateTime | |
+
 ### EmailLog
 
 | Field | Type | Notes |
@@ -506,6 +529,8 @@ User   1---N UsageEntry
 User   1---N EmailLog
 User   1---N PlanGrant
 User   1---N QuotaCharge
+User   1---0..1 SupportThread
+SupportThread 1---N SupportMessage
 PlanGrant  1---N QuotaCharge
 UsageEntry 1---N QuotaCharge
 Admin  1---N AdminSession
@@ -523,7 +548,7 @@ Conventions:
 - JSON in and out, except upload.
 - Errors: `{ "error": { "code": "STRING", "message": "Human readable" } }`.
 - Lists: `?cursor=&limit=` (default 25, max 100) returning `{ items, nextCursor }`.
-- State-changing requests MUST carry an `Origin` equal to `APP_URL`, which blocks cross-site request forgery.
+- State-changing requests MUST carry an `Origin` equal to `APP_URL`, which blocks cross-site request forgery. The one exception is `/api/support/reply`, which uses no cookie and requires the shared secret.
 - Another user's resource returns `404`, which avoids confirming it exists.
 
 ### Public
@@ -547,6 +572,10 @@ Conventions:
 | GET | `/api/me` | user | - | `200 {user, aiReady, maxUploadSize}` |
 | POST | `/api/jobs` | user | `multipart/form-data`, field `file` | `202 {jobId}`; `503 AI_NOT_CONFIGURED`; `503 QUEUE_UNAVAILABLE`; `413 FILE_TOO_LARGE`; `415 UNSUPPORTED_FORMAT`; `402 QUOTA_EXCEEDED` with `neededSec`, `availableSec` |
 | GET | `/api/billing` | user | - | `200 {free:{limitSec,usedSec,resetsAt}, reservedSec, availableSec, grants[], contact}` |
+| GET | `/api/support` | user | - | `200 {enabled, messages:[{id,sender,body,createdAt}], human, unread}` |
+| POST | `/api/support` | user | `{message}` (max 1000 characters) | `200` as above; `429 SUPPORT_LIMIT` after 20 messages in an hour; `502 SUPPORT_UNAVAILABLE` when not delivered (nothing is kept); `503 SUPPORT_UNAVAILABLE` when not configured |
+| POST | `/api/support/read` | user | - | `204` |
+| POST | `/api/support/reply` | header `X-Support-Secret` | `{threadId, message, externalId}` from n8n | `200 {ok}`; `401`; `404` |
 | GET | `/api/jobs` | user | `?cursor&limit` | `200 {items:[{id,title,status,createdAt,audioDurationSec}], nextCursor}` |
 | GET | `/api/jobs/:id` | user | - | `200 {job, result:{transcript,summaryMarkdown,mindMapMarkdown,participants[],transcriptStarts[]}, actionItems[]}` |
 | DELETE | `/api/jobs/:id` | user | - | `204`; `409 NOTE_IN_PROGRESS` while queued or processing |
@@ -597,6 +626,7 @@ Environment variables are for bootstrap and connectivity only. AI and Resend set
 | `PRIVACY_CONTACT_EMAIL` | Contact address shown publicly on `/privacy` | web | `privacy@example.com` |
 | `BILLING_CONTACT` | Optional; WhatsApp number or email for buying plans; empty keeps sales closed | web | `6281200000000` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional; both enable Google sign-in | web | from Google Cloud Console |
+| `SUPPORT_WEBHOOK_URL`, `SUPPORT_SECRET` | Optional; both enable the help chat. The secret (at least 32 characters) is shared with n8n and used in both directions | web | `https://n8n.example.com/webhook/...`, output of `openssl rand -hex 32` |
 | `POSTGRES_PASSWORD` | Initializes the database container; must match `DATABASE_URL` | db | `CHANGE_ME` |
 
 `POSTGRES_PASSWORD` is required by the official postgres image and is not read by application code. `POSTGRES_USER` and `POSTGRES_DB` are fixed to `notetaker` in `docker-compose.yml`.
@@ -765,6 +795,13 @@ Results are kept as the BullMQ return value for 10 minutes; tasks time out after
 - Admin passwords are hashed with argon2id.
 - Admin login never depends on email delivery, because Resend is unconfigured on a fresh deploy.
 - Every Route Handler verifies its own session; middleware alone is not an authorization boundary.
+
+### Help chat
+
+- `web` calls one n8n webhook with the message, the last 10 chat messages, the email address and the plan. Recordings, transcripts and notes MUST NOT be sent.
+- The email address goes to n8n and Telegram only, never to the AI model.
+- Messages are shown as plain text; nothing in them is rendered as HTML or Markdown.
+- The n8n workflows are `RecordCraft: Jawab chat bantuan` and `RecordCraft: Kirim balasan Telegram ke dasbor`. The second accepts only the operator's own Telegram id. If the AI fails, the message goes to the team instead.
 
 ### Search engines
 
@@ -960,7 +997,7 @@ docker compose build
 
 - The local volume binds `web` and `worker` to one host, so the system cannot scale horizontally.
 - There is no external object storage; losing the volume loses all audio and output files.
-- There is no rate limiting beyond OTP attempt caps and the resend cooldown, so login, admin login, and upload can be abused.
+- There is no rate limiting beyond OTP attempt caps, the resend cooldown and the help chat limit, so login, admin login, and upload can be abused.
 - There is no retention policy; audio and records accumulate until the disk is full.
 - Daily backups of PostgreSQL and the volume are kept only on the VPS itself, so losing the server loses both the data and its backups.
 - Users cannot delete their account, or a note that is still queued or processing. Deleted notes remain in backups until those rotate out.
@@ -969,6 +1006,8 @@ docker compose build
 - There is no admin password change or reset UI.
 - Email status reflects acceptance by Resend, not inbox delivery.
 - Cost figures are estimates from admin-entered rates and exclude spend on failed or retried calls.
+- A team reply in the help chat is shown only inside the dashboard; no email tells the user about it.
+- The facts the help assistant knows live in the n8n prompt and must be updated by hand when a feature or limit changes.
 - Transcript chunk boundaries can split a word.
 - A task someone takes on by saying "I" has no assignee, because the transcript does not show who is speaking.
 - A successful redeploy makes the site answer 404 for about 15 to 20 seconds while containers are swapped (measured on 2026-12-25).

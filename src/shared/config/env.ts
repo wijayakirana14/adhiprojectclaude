@@ -51,6 +51,12 @@ export const env = {
     const digits = raw.replace(/\D/g, "").replace(/^0/, "62");
     return digits.length >= 9 && digits.length <= 15 ? { kind: "whatsapp", value: digits } : null;
   },
+  /** Optional. The help chat exists only when both values are valid; the secret is used in both directions. */
+  support: () => {
+    const url = process.env.SUPPORT_WEBHOOK_URL?.trim() ?? "";
+    const secret = process.env.SUPPORT_SECRET?.trim() ?? "";
+    return /^https?:\/\//.test(url) && URL.canParse(url) && secret.length >= 32 ? { url, secret } : null;
+  },
   maxUploadSize: () => positiveInt(process.env.MAX_UPLOAD_SIZE, DEFAULT_MAX_UPLOAD_SIZE),
   workerConcurrency: () => positiveInt(process.env.WORKER_CONCURRENCY, 2),
   /** `/data` in every deployment; overridable for local development only. */

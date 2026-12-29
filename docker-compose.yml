@@ -57,6 +57,8 @@ services:
       BILLING_CONTACT: ${BILLING_CONTACT:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SUPPORT_WEBHOOK_URL: ${SUPPORT_WEBHOOK_URL:-}
+      SUPPORT_SECRET: ${SUPPORT_SECRET:-}
     expose: ["3000"]
     volumes: ["appdata:/data"]
     networks: [default, dokploy-network]

@@ -29,6 +29,7 @@ export const privacy: Record<Locale, Policy> = {
           ["Hasil", "transkrip, ringkasan, peta pikiran, dan daftar tugas yang dibuat dari rekaman."],
           ["Catatan layanan", "jumlah pemakaian, status pemrosesan, dan riwayat email yang kami kirim kepada Anda."],
           ["Paket", "paket yang pernah aktif, harga, masa berlaku, pemakaian kuota, dan catatan singkat tentang pembayarannya."],
+          ["Chat bantuan", "pesan yang Anda kirim di chat bantuan beserta balasannya."],
         ],
       },
       {
@@ -49,6 +50,9 @@ export const privacy: Record<Locale, Policy> = {
         items: [
           ["Groq", "menerima audio untuk ditranskripsi."],
           ["SumoPod AI", "menerima teks transkrip untuk membuat ringkasan, peta pikiran, dan daftar tugas, lalu meneruskannya ke penyedia model AI yang kami pilih."],
+          ["n8n", "saat Anda memakai chat bantuan, meneruskan pesan, alamat email, dan paket Anda. Isi rekaman dan catatan Anda tidak ikut dikirim."],
+          ["SumoPod AI (chat bantuan)", "menerima isi percakapan dan nama paket untuk menyusun jawaban, lalu meneruskannya ke penyedia model AI yang kami pilih. Alamat email Anda tidak kami sertakan."],
+          ["Telegram", "hanya saat percakapan diteruskan ke tim kami, menerima pesan, alamat email, dan paket Anda, serta balasan dari tim."],
           ["Resend", "mengirim email kami, sehingga menerima alamat email Anda dan isi email, termasuk judul catatan atau nama file."],
           ["Google", "hanya jika Anda memilih masuk dengan Google."],
           ["Penyedia server", "aplikasi dan datanya berada di server sewaan di Jakarta, Indonesia."],
@@ -61,13 +65,14 @@ export const privacy: Record<Locale, Policy> = {
         title: "Siapa yang bisa melihat catatan Anda",
         body: [
           "Di dalam aplikasi, catatan hanya bisa dibuka dari akun Anda. Panel admin menampilkan data pemrosesan, seperti email, nama file, dan status, tetapi tidak menampilkan isi catatan.",
+          "Percakapan di chat bantuan dibaca oleh tim kami saat diteruskan kepada mereka.",
           "Pengelola server secara teknis memiliki akses ke tempat data disimpan. Akses itu hanya dipakai untuk pemeliharaan, perbaikan masalah, backup, atau memenuhi permintaan Anda.",
         ],
       },
       {
         title: "Lama penyimpanan dan backup",
         body: [
-          "Rekaman dan hasilnya disimpan sampai Anda menghapus catatannya di aplikasi atau meminta penghapusan. Tidak ada penghapusan otomatis. Setelah catatan dihapus, kami tetap menyimpan angka pemakaian, seperti durasi audio, dan riwayat email, tanpa isi catatan.",
+          "Rekaman dan hasilnya disimpan sampai Anda menghapus catatannya di aplikasi atau meminta penghapusan. Tidak ada penghapusan otomatis. Setelah catatan dihapus, kami tetap menyimpan angka pemakaian, seperti durasi audio, dan riwayat email, tanpa isi catatan. Percakapan chat bantuan disimpan sampai Anda meminta penghapusannya.",
           "Kami membuat backup harian dan menyimpan tujuh backup terbaru di server, serta dapat menyimpan salinan terpisah untuk pemulihan. Data yang dihapus dapat tetap ada di backup sampai backup tersebut diganti atau dihapus.",
         ],
       },
@@ -116,6 +121,7 @@ export const privacy: Record<Locale, Policy> = {
           ["Results", "the transcript, summary, mind map and action items made from each recording."],
           ["Service records", "usage totals, processing status and a history of the emails we send you."],
           ["Plans", "the plans you have had, with their price, period, quota use and a short note about the payment."],
+          ["Help chat", "the messages you send in the help chat and the replies to them."],
         ],
       },
       {
@@ -136,6 +142,9 @@ export const privacy: Record<Locale, Policy> = {
         items: [
           ["Groq", "receives the audio to transcribe it."],
           ["SumoPod AI", "receives the transcript text to create the summary, mind map and action items, and passes it to the AI model provider we choose."],
+          ["n8n", "when you use the help chat, passes on your message, email address and plan. The content of your recordings and notes is not sent."],
+          ["SumoPod AI (help chat)", "receives the conversation and the plan name to write an answer, and passes them to the AI model provider we choose. We don't include your email address."],
+          ["Telegram", "only when a conversation is passed to our team, receives your message, email address and plan, and the team's replies."],
           ["Resend", "delivers our emails, so it receives your email address and the email's content, including note titles or file names."],
           ["Google", "only if you choose to sign in with Google."],
           ["Server provider", "the app and its data are on a rented server in Jakarta, Indonesia."],
@@ -146,13 +155,14 @@ export const privacy: Record<Locale, Policy> = {
         title: "Who can see your notes",
         body: [
           "Inside the app, notes can only be opened from your account. The admin panel shows processing data, such as email address, file name and status, but not the content of notes.",
+          "Our team reads help chat conversations that are passed on to them.",
           "The people who run the server technically have access to where the data is stored. That access is used only for maintenance, fixing problems, backups, or carrying out your requests.",
         ],
       },
       {
         title: "Retention and backups",
         body: [
-          "Recordings and results are kept until you delete the note in the app or ask us to delete it. There is no automatic deletion. After a note is deleted we still keep usage figures, such as audio length, and the email history, without the note's content.",
+          "Recordings and results are kept until you delete the note in the app or ask us to delete it. There is no automatic deletion. After a note is deleted we still keep usage figures, such as audio length, and the email history, without the note's content. Help chat conversations are kept until you ask us to delete them.",
           "We make a daily backup and keep the seven most recent on the server, and may keep a separate copy for recovery. Deleted data can remain in a backup until that backup is replaced or deleted.",
         ],
       },
