@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { ChevronDown, Menu, X } from "lucide-react";
-import { homePath } from "@/lib/i18n/config";
+import { homePath, pricingPath } from "@/lib/i18n/config";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { Logo } from "@/components/ui/Logo";
@@ -22,6 +22,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
     { label: n.product, href: "#product" },
     { label: n.features, href: "#features" },
     { label: n.workflow, href: "#workflow" },
+    { label: n.pricing, href: pricingPath(locale) },
     { label: n.faq, href: "#faq" },
   ];
 
@@ -50,7 +51,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
           <Logo size={28} />
         </Link>
 
-        <nav aria-label={n.primary} className="hidden items-center gap-1 md:flex">
+        <nav aria-label={n.primary} className="hidden items-center gap-1 lg:flex">
           {links.map((l) => (
             <a
               key={l.href}
@@ -82,7 +83,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
             aria-label={open ? t.common.closeMenu : t.common.openMenu}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="grid size-10 place-items-center rounded-lg text-foreground md:hidden"
+            className="grid size-10 place-items-center rounded-lg text-foreground lg:hidden"
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -96,7 +97,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
       />
 
       {open && (
-        <div className="border-b border-border bg-background md:hidden">
+        <div className="border-b border-border bg-background lg:hidden">
           <nav aria-label={n.primary} className="wrap flex flex-col py-2">
             {links.map((l) => (
               <a

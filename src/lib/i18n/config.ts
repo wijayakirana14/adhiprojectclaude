@@ -14,3 +14,12 @@ export const LOCALE_HEADER = "x-rc-locale";
 
 /** The landing page of each language. */
 export const homePath = (locale: Locale) => (locale === "id" ? "/id" : "/");
+
+/** The public price list of each language. */
+export const pricingPath = (locale: Locale) => (locale === "id" ? "/id/harga" : "/pricing");
+
+/** The same page in another language, or null when one address serves both. */
+export function translatedPath(pathname: string, next: Locale): string | null {
+  const path = [homePath, pricingPath].find((p) => pathname === p("en") || pathname === p("id"));
+  return path ? path(next) : null;
+}

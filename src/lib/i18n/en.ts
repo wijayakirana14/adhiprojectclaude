@@ -338,11 +338,33 @@ export const en = {
     hint: "The page you're looking for doesn't exist.",
     home: "Go home",
   },
+  pricing: {
+    title: "Pricing",
+    intro: "RecordCraft turns a meeting recording into a transcript, a summary, a mind map and a task list. Pay only for the recording time you need.",
+    startFree: "Start free",
+    includedTitle: "In every plan",
+    included: [
+      "Transcript, summary, interactive mind map and task list",
+      "Downloads in Word or TXT, and PNG for the mind map",
+      "MP3, M4A, WAV or MPEG files up to 100 MB",
+      "Recordings up to 4 hours long, within the quota you have left",
+    ],
+    buyingTitle: "How buying works",
+    buying: [
+      "Sign in with your email, then choose a plan on the Plan & Billing page.",
+      "The quota is added to your account once we receive your payment.",
+      "Each purchase is paid once. Nothing renews or is charged automatically.",
+      "The product is digital, so nothing is shipped.",
+    ],
+    quotaTitle: "How the quota works",
+    privacy: "Privacy policy",
+  },
   landing: {
     nav: {
       product: "Product",
       features: "Features",
       workflow: "How it works",
+      pricing: "Pricing",
       faq: "Before you start",
       signIn: "Sign in",
       getStarted: "Get started",
@@ -496,7 +518,7 @@ export const en = {
     footer: {
       tagline: "An AI notetaker for teams who would rather finish the meeting than write it up.",
       columns: [
-        { title: "Product", links: [["Overview", "#product"], ["Features", "#features"], ["How it works", "#workflow"]] },
+        { title: "Product", links: [["Overview", "#product"], ["Features", "#features"], ["How it works", "#workflow"], ["Pricing", "/pricing"]] },
         { title: "Workspace", links: [["Sign in", "/login"], ["My notes", "/dashboard"], ["New note", "/dashboard"]] },
         { title: "Help", links: [["Formats and limits", "#faq"], ["Sign-in", "#faq"], ["Privacy", "/privacy"]] },
       ],

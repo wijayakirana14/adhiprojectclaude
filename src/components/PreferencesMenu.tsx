@@ -6,7 +6,7 @@ import { useTheme } from "next-themes";
 import { Check, ChevronDown, Languages, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/lib/i18n/locale-provider";
-import { homePath, type Locale } from "@/lib/i18n/config";
+import { translatedPath, type Locale } from "@/lib/i18n/config";
 
 function OptionRow({ active, onSelect, children }: { active: boolean; onSelect: () => void; children: React.ReactNode }) {
   return (
@@ -59,8 +59,9 @@ export function PreferencesMenu({ placement = "up", align = "left" }: { placemen
   function pickLocale(next: Locale) {
     setLocale(next);
     setOpen(false);
-    // The landing page has one address per language.
-    if ((pathname === "/" || pathname === "/id") && pathname !== homePath(next)) window.location.assign(homePath(next));
+    // The landing and pricing pages have one address per language.
+    const target = translatedPath(pathname, next);
+    if (target && target !== pathname) window.location.assign(target);
   }
 
   function pickTheme(next: "light" | "dark") {

@@ -5,11 +5,11 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, Layers, ReceiptText, UserRound } from "lucide-react";
 import type { BillingResponse, GrantView, PlanCode } from "@/shared/contracts/api";
-import { FREE_QUOTA_SEC, PLAN_CODES, PLANS } from "@/shared/billing/plans";
 import { api } from "@/lib/api/endpoints";
 import { formatIdr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { fill, useLocale } from "@/lib/i18n/locale-provider";
+import { BillingCard, PlanGrid } from "@/components/PlanGrid";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -132,24 +132,10 @@ export function BillingView() {
       </section>
 
       <Section eyebrow={b.plansEyebrow} title={b.plansTitle} description={b.plansDescription}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <PlanCard name={b.plans.FREE.name} text={b.plans.FREE.text} price={formatIdr(0)} period={b.perMonth} quota={fill(b.quotaOf, { time: quotaText(FREE_QUOTA_SEC) })}>
-            <p className="text-[12.5px] text-muted-foreground">{b.freeIncluded}</p>
-          </PlanCard>
-          {PLAN_CODES.map((code) => (
-            <PlanCard
-              key={code}
-              name={b.plans[code].name}
-              text={b.plans[code].text}
-              price={formatIdr(PLANS[code].priceIdr)}
-              period={fill(b.forDays, { days: PLANS[code].days })}
-              quota={fill(b.quotaOf, { time: quotaText(PLANS[code].quotaSec) })}
-              perHour={fill(b.perHour, { price: formatIdr((PLANS[code].priceIdr * 3600) / PLANS[code].quotaSec) })}
-            >
-              <BuyLink contact={data?.contact ?? null} name={b.plans[code].name} />
-            </PlanCard>
-          ))}
-        </div>
+        <PlanGrid
+          free={<p className="text-[12.5px] text-muted-foreground">{b.freeIncluded}</p>}
+          action={(_, name) => <BuyLink contact={data?.contact ?? null} name={name} />}
+        />
         {data && <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">{data.contact ? b.howToBuy : b.salesClosed}</p>}
       </Section>
 
@@ -185,36 +171,6 @@ function Meter({ name, used, limit, note }: { name: string; used: number; limit:
       </div>
       <p className="mt-1.5 text-[12px] text-muted-foreground">{note}</p>
     </li>
-  );
-}
-
-function PlanCard({
-  name,
-  text,
-  price,
-  period,
-  quota,
-  perHour,
-  children,
-}: {
-  name: string;
-  text: string;
-  price: string;
-  period: string;
-  quota: string;
-  perHour?: string;
-  children: ReactNode;
-}) {
-  return (
-    <BillingCard className="flex flex-col p-5">
-      <h3 className="text-[15px] font-semibold text-ink">{name}</h3>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground lg:min-h-[3.25em]">{text}</p>
-      <p className="tabular mt-4 text-[24px] font-medium leading-none tracking-[-0.025em] text-ink">{price}</p>
-      <p className="mt-1.5 text-[12.5px] text-muted-foreground">{period}</p>
-      <p className="mt-4 text-[13.5px] font-medium text-ink">{quota}</p>
-      {perHour && <p className="tabular mt-0.5 text-[12.5px] text-muted-foreground">{perHour}</p>}
-      <div className="mt-auto pt-5">{children}</div>
-    </BillingCard>
   );
 }
 
@@ -270,14 +226,6 @@ function History({ grants }: { grants: GrantView[] }) {
 
 function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">{children}</p>;
-}
-
-function BillingCard({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <article className={cn("rounded-xl border border-border bg-surface p-6 shadow-[0_18px_40px_-34px_rgba(16,48,47,0.35)]", className)}>
-      {children}
-    </article>
-  );
 }
 
 function CardTop({ icon: Icon, label, primary }: { icon: LucideIcon; label: string; primary?: boolean }) {

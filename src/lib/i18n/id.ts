@@ -340,11 +340,33 @@ export const id: Dictionary = {
     hint: "Halaman yang Anda cari tidak ada.",
     home: "Ke beranda",
   },
+  pricing: {
+    title: "Harga",
+    intro: "RecordCraft mengubah rekaman rapat menjadi transkrip, ringkasan, peta pikiran, dan daftar tugas. Bayar hanya untuk jam rekaman yang Anda butuhkan.",
+    startFree: "Mulai gratis",
+    includedTitle: "Ada di semua paket",
+    included: [
+      "Transkrip, ringkasan, peta pikiran interaktif, dan daftar tugas",
+      "Unduhan dalam format Word atau TXT, dan PNG untuk peta pikiran",
+      "File MP3, M4A, WAV, atau MPEG maksimal 100 MB",
+      "Durasi rekaman hingga 4 jam, sesuai sisa kuota Anda",
+    ],
+    buyingTitle: "Cara membeli",
+    buying: [
+      "Masuk dengan email Anda, lalu pilih paket di halaman Plan & Billing.",
+      "Kuota ditambahkan ke akun Anda setelah pembayaran kami terima.",
+      "Setiap pembelian dibayar sekali. Tidak ada perpanjangan atau tagihan otomatis.",
+      "Produknya digital, jadi tidak ada barang yang dikirim.",
+    ],
+    quotaTitle: "Aturan kuota",
+    privacy: "Kebijakan privasi",
+  },
   landing: {
     nav: {
       product: "Produk",
       features: "Fitur",
       workflow: "Cara kerja",
+      pricing: "Harga",
       faq: "Sebelum mulai",
       signIn: "Masuk",
       getStarted: "Mulai",
@@ -498,7 +520,7 @@ export const id: Dictionary = {
     footer: {
       tagline: "Notulen AI untuk tim yang lebih suka menuntaskan rapat daripada menuliskannya.",
       columns: [
-        { title: "Produk", links: [["Gambaran", "#product"], ["Fitur", "#features"], ["Cara kerja", "#workflow"]] },
+        { title: "Produk", links: [["Gambaran", "#product"], ["Fitur", "#features"], ["Cara kerja", "#workflow"], ["Harga", "/id/harga"]] },
         {
           title: "Panduan",
           links: [

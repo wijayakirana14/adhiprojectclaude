@@ -1,7 +1,7 @@
 // Search and sharing metadata of the public pages. Everything else stays noindex (root layout).
 import type { Metadata } from "next";
 import { ARTICLES_PATH, articlePath, type Article } from "@/content/articles";
-import { homePath, type Locale } from "./i18n/config";
+import { homePath, pricingPath, type Locale } from "./i18n/config";
 
 /** Public origin; read at request time because `next build` has no APP_URL. */
 export const siteUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
@@ -23,13 +23,29 @@ const COPY: Record<Locale, { title: string; description: string; ogLocale: strin
 
 export const LANDING_LANGUAGES = { en: "/", id: "/id", "x-default": "/" };
 
-export function landingMetadata(locale: Locale): Metadata {
-  const { title, description, ogLocale } = COPY[locale];
-  const url = homePath(locale);
+const PRICING_COPY: typeof COPY = {
+  en: {
+    title: "Pricing: AI Meeting Notes from Rp25,000 | RecordCraft",
+    description: "RecordCraft plans for turning meeting recordings into transcripts, summaries, mind maps and tasks. 1 free hour every month, no automatic charges.",
+    ogLocale: "en_US",
+  },
+  id: {
+    title: "Harga Paket Notulen Rapat AI | RecordCraft",
+    description: "Daftar harga RecordCraft: ubah rekaman rapat jadi transkrip, ringkasan, peta pikiran, dan daftar tugas. Gratis 1 jam per bulan, paket mulai Rp25.000.",
+    ogLocale: "id_ID",
+  },
+};
+
+export const PRICING_LANGUAGES = { en: pricingPath("en"), id: pricingPath("id"), "x-default": pricingPath("en") };
+
+export const landingMetadata = (locale: Locale) => publicMetadata(COPY[locale], homePath(locale), LANDING_LANGUAGES);
+export const pricingMetadata = (locale: Locale) => publicMetadata(PRICING_COPY[locale], pricingPath(locale), PRICING_LANGUAGES);
+
+function publicMetadata({ title, description, ogLocale }: (typeof COPY)[Locale], url: string, languages: Record<string, string>): Metadata {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: url, languages: LANDING_LANGUAGES },
+    alternates: { canonical: url, languages },
     openGraph: { title, description, url, siteName: "RecordCraft", locale: ogLocale, type: "website" },
     twitter: { card: "summary_large_image", title, description },
     robots: { index: true, follow: true },

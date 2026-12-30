@@ -109,6 +109,7 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 |---|---|---|
 | `/` | Landing with one CTA to `/login` | default; signed in (buttons lead to `/dashboard`) |
 | `/id` | The same landing page in Indonesian | default; signed in |
+| `/pricing`, `/id/harga` | Public price list from the plan catalogue, English and Indonesian | sales closed, sales open; signed in |
 | `/login` | Google button (when configured) and email form, then OTP input | ready, Google cancelled, Google failed, Google address not accepted, service not ready, sending, code sent, send failed, wrong code, expired |
 | `/privacy` | Public privacy policy, Indonesian and English | default |
 | `/auth/verify` | Magic link confirmation | ready, verifying, invalid or expired |
