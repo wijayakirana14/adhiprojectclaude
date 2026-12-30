@@ -308,6 +308,8 @@ export const id: Dictionary = {
     buyMessage: "Halo, saya ingin membeli paket {plan} RecordCraft. Email akun saya: ",
     howToBuy: "Klik Beli, lalu kirim pesan beserta email akun Anda. Paket aktif setelah pembayaran kami terima. Tidak ada tagihan otomatis.",
     salesClosed: "Pembelian paket belum dibuka. Kuota gratis sudah bisa dipakai.",
+    noRefund: "Tidak ada pengembalian dana untuk pembelian paket.",
+    refundLink: "Baca syaratnya",
     historyEyebrow: "Riwayat",
     historyTitle: "Riwayat paket",
     historyDescription: "Paket yang pernah aktif di akun Anda.",
@@ -360,6 +362,7 @@ export const id: Dictionary = {
     ],
     quotaTitle: "Aturan kuota",
     privacy: "Kebijakan privasi",
+    terms: "Syarat layanan",
   },
   landing: {
     nav: {
@@ -532,7 +535,7 @@ export const id: Dictionary = {
           ],
         },
         { title: "Ruang kerja", links: [["Masuk", "/login"], ["Catatan saya", "/dashboard"], ["Catatan baru", "/dashboard"]] },
-        { title: "Bantuan", links: [["Format dan batas", "#faq"], ["Cara masuk", "#faq"], ["Privasi", "/privacy"]] },
+        { title: "Bantuan", links: [["Format dan batas", "#faq"], ["Cara masuk", "#faq"], ["Privasi", "/privacy"], ["Syarat layanan", "/terms"]] },
       ],
       builtWith: "Dibangun dengan Next.js, PostgreSQL, dan Markmap.",
     },

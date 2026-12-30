@@ -112,6 +112,7 @@ The two roles use separate tables, session cookies, and route guards, so a flaw 
 | `/pricing`, `/id/harga` | Public price list from the plan catalogue, English and Indonesian | sales closed, sales open; signed in |
 | `/login` | Google button (when configured) and email form, then OTP input | ready, Google cancelled, Google failed, Google address not accepted, service not ready, sending, code sent, send failed, wrong code, expired |
 | `/privacy` | Public privacy policy, Indonesian and English | default |
+| `/terms` | Public terms of service with the refund rule (no refunds), Indonesian and English | default |
 | `/auth/verify` | Magic link confirmation | ready, verifying, invalid or expired |
 | `/dashboard` | Sidebar history + dropzone | empty history, with history, delete confirmation, delete error, quota left, quota used up, quota exceeded, AI not configured, drag over, uploading, upload error |
 | `/notes/:jobId` | Progress view or result tabs | queued, processing (4 stages), retrying, failed, completed, not found |
@@ -624,7 +625,7 @@ Environment variables are for bootstrap and connectivity only. AI and Resend set
 | `ADMIN_PASSWORD` | First admin password, min 12 characters | migrate | `CHANGE_ME_long_password` |
 | `WORKER_CONCURRENCY` | Parallel pipeline jobs, default 2 | worker | `2` |
 | `MAX_UPLOAD_SIZE` | Upload limit in bytes, default 104857600 | web | `104857600` |
-| `PRIVACY_CONTACT_EMAIL` | Contact address shown publicly on `/privacy` | web | `privacy@example.com` |
+| `PRIVACY_CONTACT_EMAIL` | Contact address shown publicly on `/privacy` and `/terms` | web | `privacy@example.com` |
 | `BILLING_CONTACT` | Optional; WhatsApp number or email for buying plans; empty keeps sales closed | web | `6281200000000` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional; both enable Google sign-in | web | from Google Cloud Console |
 | `SUPPORT_WEBHOOK_URL`, `SUPPORT_SECRET` | Optional; both enable the help chat. The secret (at least 32 characters) is shared with n8n and used in both directions | web | `https://n8n.example.com/webhook/...`, output of `openssl rand -hex 32` |
@@ -806,7 +807,7 @@ Results are kept as the BullMQ return value for 10 minutes; tasks time out after
 
 ### Search engines
 
-- Every page is `noindex` by default; only `/`, `/id` and `/privacy` opt in. A new private page therefore stays out of search results without extra work.
+- Every page is `noindex` by default; only the landing, pricing, article, privacy and terms pages opt in. A new private page therefore stays out of search results without extra work.
 - `/sitemap.xml` lists the public pages. `/robots.txt` blocks only `/api/`, because crawlers must be able to read the `noindex` tag of private pages.
 - Middleware runs on `/id` only, to set the page language.
 

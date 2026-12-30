@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { LegalView } from "@/components/LegalView";
 import { env } from "@/shared/config/env";
-import { PrivacyView } from "./PrivacyView";
+import { PRIVACY_UPDATED, privacy } from "./content";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -12,5 +13,5 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function PrivacyPage() {
-  return <PrivacyView contact={env.privacyContact()} />;
+  return <LegalView document={privacy} updated={PRIVACY_UPDATED} contact={env.privacyContact()} />;
 }

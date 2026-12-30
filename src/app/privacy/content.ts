@@ -1,20 +1,11 @@
 // Statements here must match what the app does (PRD §11, §12, §17). Change them together,
 // including when the AI or email provider changes, and update PRIVACY_UPDATED.
+import type { LegalDocument } from "@/components/LegalView";
 import type { Locale } from "@/lib/i18n/config";
 
 export const PRIVACY_UPDATED = "2026-12-29";
 
-interface Policy {
-  title: string;
-  updated: string;
-  intro: string;
-  sections: { title: string; items?: [string, string][]; body?: string[] }[];
-  contactTitle: string;
-  contactBody: string;
-  contactMissing: string;
-}
-
-export const privacy: Record<Locale, Policy> = {
+export const privacy: Record<Locale, LegalDocument> = {
   id: {
     title: "Kebijakan privasi",
     updated: "Terakhir diperbarui:",

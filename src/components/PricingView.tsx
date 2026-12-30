@@ -7,7 +7,7 @@ import { useLocale } from "@/lib/i18n/locale-provider";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { buttonClass } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
-import { PlanGrid } from "./PlanGrid";
+import { PlanGrid, RefundNote } from "./PlanGrid";
 
 export function PricingView({ salesOpen, signedIn }: { salesOpen: boolean; signedIn: boolean }) {
   const { t, locale, setLocale } = useLocale();
@@ -54,7 +54,10 @@ export function PricingView({ salesOpen, signedIn }: { salesOpen: boolean; signe
               )
             }
           />
-          {!salesOpen && <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">{b.salesClosed}</p>}
+          <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+            {!salesOpen && `${b.salesClosed} `}
+            <RefundNote />
+          </p>
         </section>
 
         <div className="mt-12 grid gap-10 md:grid-cols-3">
@@ -70,6 +73,9 @@ export function PricingView({ salesOpen, signedIn }: { salesOpen: boolean; signe
         </Link>
         <Link href="/privacy" className="underline-offset-4 hover:text-ink hover:underline">
           {p.privacy}
+        </Link>
+        <Link href="/terms" className="underline-offset-4 hover:text-ink hover:underline">
+          {p.terms}
         </Link>
         {/* A plain link, so crawlers find the other language; the cookie is set first to avoid being sent back. */}
         <a href={pricingPath(other)} hrefLang={other} lang={other} onClick={() => setLocale(other)} className="underline-offset-4 hover:text-ink hover:underline">

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PlanCode } from "@/shared/contracts/api";
 import { FREE_QUOTA_SEC, PLAN_CODES, PLANS } from "@/shared/billing/plans";
@@ -32,6 +33,19 @@ export function PlanGrid({ free, action }: { free: ReactNode; action: (code: Pla
         </PlanCard>
       ))}
     </div>
+  );
+}
+
+/** Buyers see the refund rule next to the prices, before they pay. */
+export function RefundNote() {
+  const { t } = useLocale();
+  return (
+    <>
+      {t.billing.noRefund}{" "}
+      <Link href="/terms#refund" className="underline underline-offset-4 hover:text-ink">
+        {t.billing.refundLink}
+      </Link>
+    </>
   );
 }
 

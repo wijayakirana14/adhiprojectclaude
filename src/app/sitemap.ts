@@ -17,5 +17,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: base + ARTICLES_PATH },
     ...ARTICLES.map((a) => ({ url: base + articlePath(a), lastModified: a.updated })),
     { url: `${base}/privacy` },
+    { url: `${base}/terms` },
   ];
 }

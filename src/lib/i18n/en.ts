@@ -306,6 +306,8 @@ export const en = {
     buyMessage: "Hello, I would like to buy the RecordCraft {plan} plan. My account email: ",
     howToBuy: "Choose Buy and send the message with your account email. The plan starts once we receive your payment. Nothing is charged automatically.",
     salesClosed: "Plans can't be bought yet. The free quota is ready to use.",
+    noRefund: "Purchases are not refundable.",
+    refundLink: "Read the terms",
     historyEyebrow: "History",
     historyTitle: "Plan history",
     historyDescription: "Plans that have been active on your account.",
@@ -358,6 +360,7 @@ export const en = {
     ],
     quotaTitle: "How the quota works",
     privacy: "Privacy policy",
+    terms: "Terms of service",
   },
   landing: {
     nav: {
@@ -520,7 +523,7 @@ export const en = {
       columns: [
         { title: "Product", links: [["Overview", "#product"], ["Features", "#features"], ["How it works", "#workflow"], ["Pricing", "/pricing"]] },
         { title: "Workspace", links: [["Sign in", "/login"], ["My notes", "/dashboard"], ["New note", "/dashboard"]] },
-        { title: "Help", links: [["Formats and limits", "#faq"], ["Sign-in", "#faq"], ["Privacy", "/privacy"]] },
+        { title: "Help", links: [["Formats and limits", "#faq"], ["Sign-in", "#faq"], ["Privacy", "/privacy"], ["Terms", "/terms"]] },
       ],
       builtWith: "Built with Next.js, PostgreSQL and Markmap.",
     },

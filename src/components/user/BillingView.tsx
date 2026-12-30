@@ -9,7 +9,7 @@ import { api } from "@/lib/api/endpoints";
 import { formatIdr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { fill, useLocale } from "@/lib/i18n/locale-provider";
-import { BillingCard, PlanGrid } from "@/components/PlanGrid";
+import { BillingCard, PlanGrid, RefundNote } from "@/components/PlanGrid";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -136,7 +136,7 @@ export function BillingView() {
           free={<p className="text-[12.5px] text-muted-foreground">{b.freeIncluded}</p>}
           action={(_, name) => <BuyLink contact={data?.contact ?? null} name={name} />}
         />
-        {data && <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">{data.contact ? b.howToBuy : b.salesClosed}</p>}
+        {data && <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">{data.contact ? b.howToBuy : b.salesClosed} <RefundNote /></p>}
       </Section>
 
       <Section eyebrow={b.historyEyebrow} title={b.historyTitle} description={b.historyDescription}>
